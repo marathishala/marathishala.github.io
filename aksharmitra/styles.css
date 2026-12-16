@@ -265,6 +265,213 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(71,116,200,.
   .letter-grid { max-height:270px; }
   .canvas-wrap { max-width:760px; min-height:0; }
 }
+/* v5 responsive lesson layout: keep the letter library, lesson controls and tracing board in one viewport. */
+@media (min-width: 601px) {
+  html, body { height: 100%; }
+  body { min-height: 0; overflow: hidden; }
+  .app-shell { height: 100dvh; min-height: 0; display: flex; flex-direction: column; padding: 9px 14px 7px; }
+  .topbar { flex: 0 0 auto; gap: 12px; padding: 2px 3px 9px; margin-bottom: 10px; }
+  .brand { min-width: 175px; }
+  .brand-mark { width: 42px; height: 42px; border-radius: 13px; font-size: 27px; }
+  .brand-title { font-size: 21px; }
+  .brand-subtitle { font-size: 9px; }
+  .student-chip { padding: 7px 10px; font-size: 10px; }
+  .header-button { padding: 7px 9px; font-size: 10px; }
+  .main-layout { display: grid; flex: 1 1 auto; min-height: 0; grid-template-columns: minmax(205px, 25%) minmax(0, 1fr); align-items: stretch; gap: 12px; }
+  .library-panel { width: auto; min-height: 0; height: 100%; padding: 12px 10px 9px; overflow: hidden; }
+  .panel-heading { margin-bottom: 8px; }
+  .panel-heading h1 { font-size: 18px; }
+  .category-tabs { margin-bottom: 7px; gap: 3px; }
+  .category-tab { padding: 6px 3px 5px; font-size: 11px; }
+  .letter-grid { flex: 1 1 auto; height: 0; min-height: 0; max-height: none; overflow: hidden; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: minmax(38px, 1fr); gap: 5px; padding-right: 1px; }
+  .letter-card { min-height: 0; border-radius: 9px; }
+  .letter-card .glyph { font-size: 23px; line-height: 1.15; }
+  .letter-card .roman { font-size: 8px; }
+  .letter-card .letter-average { font-size: 7px; }
+  .library-legend { flex: 0 0 auto; margin-top: 6px; padding: 5px 2px 0; font-size: 9px; }
+  .practice-panel { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .practice-card { flex: 1 1 auto; min-height: 0; padding: 10px; border-radius: 18px; }
+  .practice-layout { height: 100%; min-height: 0; display: grid; grid-template-columns: minmax(175px, 22%) minmax(0, 1fr); gap: 12px; align-items: stretch; }
+  .lesson-side-panel { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+  .lesson-heading { display: block; padding: 0 2px 2px; }
+  .lesson-title-wrap h2 { font-size: 55px; line-height: 1; }
+  .lesson-title-line { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; }
+  .lesson-pronunciation { font-size: 10px; }
+  .lesson-actions { margin-top: 5px; }
+  .completion-pill { display: inline-block; padding: 5px 8px; font-size: 9px; }
+  .live-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; width: 100%; }
+  .metric-chip, .score-chip { min-width: 0; padding: 5px 3px; border-radius: 9px; }
+  .metric-chip .metric-label { font-size: 8px; }
+  .metric-chip strong { font-size: 15px; }
+  .score-chip strong { font-size: 17px; }
+  .metric-chip strong small { font-size: 8px; }
+  .score-breakdown { display: grid; grid-template-columns: 1fr; gap: 4px; padding: 0 2px; }
+  .score-part { justify-content: space-between; font-size: 8px; }
+  .score-part strong { font-size: 9px; }
+  .match-track { height: 5px; }
+  #score-hint { font-size: 8px; line-height: 1.4; }
+  .total-points-banner { align-items: flex-start; margin: auto 0 0; padding: 4px 2px; text-align: left; }
+  .total-points-label { align-items: flex-start; }
+  .total-points-label span[lang="mr"] { font-size: 10px; }
+  .total-points-label span[lang="en"] { font-size: 8px; }
+  .total-points-banner strong { font-size: 25px; }
+  .feedback-row { display: block; min-height: 0; padding: 2px; }
+  .feedback-message { gap: 4px; font-size: 9px; line-height: 1.35; }
+  .feedback-icon { font-size: 13px; }
+  .feedback-score { font-size: 8px; }
+  .bottom-actions { grid-template-columns: 1fr; gap: 5px; }
+  .nav-button, .next-button { min-height: 37px; border-radius: 9px; padding: 5px 7px; font-size: 10px; }
+  .board-stage { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 5px; }
+  .board-topline { flex: 0 0 auto; padding: 0 2px 1px; }
+  .board-instruction { font-size: 10px; }
+  .canvas-wrap { flex: 0 1 auto; width: 100%; max-width: none; height: auto; min-height: 0; aspect-ratio: 900 / 560; margin: auto 0; }
+  .board-bottomline { flex: 0 0 auto; align-items: center; padding: 5px 1px 0; gap: 6px; }
+  .stroke-steps { gap: 6px; font-size: 9px; }
+  .step-number { width: 18px; height: 18px; font-size: 9px; }
+  .board-controls { gap: 5px; }
+  .secondary-button, .clear-button { padding: 7px 9px; font-size: 9px; }
+  .teacher-note { flex: 0 0 auto; margin-top: 7px; padding: 6px 10px; gap: 7px; }
+  .teacher-note-icon { font-size: 13px; }
+  .teacher-note p { font-size: 8px; line-height: 1.45; }
+  .app-footer { flex: 0 0 auto; padding: 5px 4px 0; font-size: 8px; }
+}
+
+/* Tablet portrait: retain the two-column workspace while keeping the full letter list visible. */
+@media (min-width: 601px) and (max-width: 900px) and (orientation: portrait) {
+  .app-shell { padding: 7px 8px 5px; }
+  .topbar { gap: 7px; margin-bottom: 8px; padding-bottom: 7px; }
+  .brand { min-width: 145px; gap: 7px; }
+  .brand-subtitle { display: none; }
+  .student-chip { max-width: 145px; overflow: hidden; text-overflow: ellipsis; }
+  .header-progress { min-width: 90px; }
+  .header-actions { gap: 4px; }
+  .header-button { padding: 6px 7px; font-size: 9px; }
+  .main-layout { display: grid; grid-template-columns: minmax(185px, 27%) minmax(0, 1fr); gap: 8px; }
+  .library-panel { padding: 9px 7px 7px; }
+  .letter-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .letter-card .glyph { font-size: 21px; }
+  .practice-card { padding: 7px; }
+  .practice-layout { grid-template-columns: minmax(135px, 30%) minmax(0, 1fr); gap: 7px; }
+  .lesson-title-wrap h2 { font-size: 48px; }
+  .lesson-pronunciation { font-size: 9px; }
+  .teacher-note p { font-size: 8px; }
+}
+
+/* Phone landscape and short tablet landscape: compact, side-by-side, no vertical page scroll. */
+@media (orientation: landscape) and (max-height: 650px) {
+  html, body { height: 100%; }
+  body { min-height: 0; overflow: hidden; }
+  .app-shell { height: 100dvh; display: flex; flex-direction: column; padding: 4px 6px 3px; }
+  .topbar { gap: 6px; padding: 0 2px 5px; margin-bottom: 5px; flex-wrap: nowrap; }
+  .brand { min-width: 105px; gap: 5px; }
+  .brand-mark { width: 32px; height: 32px; border-radius: 9px; font-size: 21px; }
+  .brand-title { font-size: 16px; }
+  .brand-subtitle { display: none; }
+  .student-chip { padding: 4px 7px; font-size: 8px; }
+  .header-progress { min-width: 65px; max-width: 200px; }
+  .progress-copy { font-size: 8px; margin-bottom: 3px; }
+  .progress-track { height: 5px; }
+  .header-actions { gap: 3px; }
+  .header-button { padding: 5px 6px; font-size: 8px; border-radius: 7px; }
+  .main-layout { display: grid; flex: 1 1 auto; min-height: 0; align-items: stretch; grid-template-columns: minmax(185px, 38%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 6px; }
+  .library-panel { width: auto; min-height: 0; height: 100%; padding: 6px 5px 5px; border-radius: 12px; }
+  .panel-heading { margin: 0 1px 4px; }
+  .panel-heading h1 { font-size: 14px; }
+  .panel-heading .eyebrow { font-size: 7px; margin-bottom: 2px; }
+  .tiny-star { font-size: 17px; }
+  .category-tabs { margin-bottom: 4px; padding: 2px; gap: 2px; border-radius: 7px; }
+  .category-tab { padding: 4px 1px 3px; border-radius: 5px; font-size: 8px; }
+  .category-tab span { font-size: 7px; margin-top: 0; }
+  .letter-grid { flex: 1 1 auto; height: 0; min-height: 0; max-height: none; overflow: hidden; grid-template-columns: repeat(auto-fit, minmax(18px, 1fr)); grid-auto-rows: minmax(23px, 1fr); gap: 2px; }
+  .letter-card { min-height: 0; border-radius: 5px; gap: 0; }
+  .letter-card .glyph { font-size: 16px; line-height: 1.05; }
+  .letter-card .roman, .letter-card .letter-average { font-size: 6px; line-height: 1.05; }
+  .library-legend { gap: 6px; margin-top: 3px; padding: 3px 1px 0; font-size: 7px; }
+  .legend-dot { width: 6px; height: 6px; }
+  .practice-panel { display: flex; flex-direction: column; width: auto; height: 100%; min-height: 0; overflow: hidden; }
+  .practice-card { flex: 1 1 auto; min-height: 0; padding: 5px; border-radius: 12px; }
+  .practice-layout { display: grid; height: 100%; min-height: 0; }
+  .practice-layout { grid-template-columns: minmax(105px, 27%) minmax(0, 1fr); gap: 5px; }
+  .lesson-side-panel { gap: 3px; }
+  .lesson-heading { padding: 0 1px; }
+  .lesson-category, .lesson-heading .eyebrow { font-size: 7px; margin-bottom: 2px; }
+  .lesson-title-line { display: block; }
+  .lesson-title-wrap h2 { font-size: 40px; line-height: .98; }
+  .lesson-pronunciation { font-size: 8px; line-height: 1.2; }
+  .lesson-actions { margin-top: 2px; }
+  .completion-pill { padding: 3px 5px; font-size: 7px; }
+  .live-metrics { gap: 3px; }
+  .metric-chip, .score-chip { padding: 3px 1px; border-radius: 6px; }
+  .metric-chip .metric-label { font-size: 6px; }
+  .metric-chip strong { font-size: 11px; }
+  .score-chip strong { font-size: 12px; }
+  .metric-chip strong small { font-size: 6px; }
+  .score-breakdown { gap: 2px; padding: 0 1px; }
+  .score-part { font-size: 6px; gap: 2px; }
+  .score-part strong { font-size: 7px; }
+  .match-track { height: 3px; }
+  #score-hint { font-size: 6px; line-height: 1.15; }
+  .total-points-banner { padding: 2px 1px; }
+  .total-points-label span[lang="mr"] { font-size: 7px; }
+  .total-points-label span[lang="en"] { font-size: 6px; }
+  .total-points-banner strong { font-size: 18px; }
+  .feedback-message { font-size: 7px; line-height: 1.15; }
+  .feedback-icon { font-size: 10px; }
+  .feedback-score { font-size: 6px; }
+  .bottom-actions { gap: 3px; }
+  .nav-button, .next-button { min-height: 28px; padding: 3px 4px; border-radius: 6px; font-size: 7px; }
+  .board-stage { gap: 3px; }
+  .board-instruction { font-size: 8px; gap: 5px; }
+  .instruction-dot { width: 6px; height: 6px; }
+  .canvas-wrap { max-height: calc(100dvh - 112px); border-radius: 8px; background-size: 25px 25px; }
+  .canvas-corner-note { left: 7px; bottom: 5px; font-size: 7px; }
+  .board-bottomline { padding-top: 2px; gap: 3px; }
+  .stroke-steps { gap: 3px; font-size: 6px; }
+  .step-item { gap: 2px; }
+  .step-number { width: 13px; height: 13px; font-size: 7px; }
+  .step-arrow { font-size: 10px; }
+  .board-controls { gap: 3px; }
+  .secondary-button, .clear-button { padding: 4px 5px; border-radius: 6px; font-size: 7px; }
+  .teacher-note { margin-top: 4px; padding: 3px 6px; gap: 4px; border-radius: 8px; }
+  .teacher-note-icon { font-size: 10px; }
+  .teacher-note p { font-size: 6px; line-height: 1.2; }
+  .app-footer { display: none; }
+}
+
+@media (max-width: 600px) and (orientation: landscape) {
+  .metric-chip, .score-chip { min-width: 0; padding-left: 1px; padding-right: 1px; }
+  .metric-chip .metric-label { font-size: 5.5px; }
+  .metric-chip strong, .score-chip strong { font-size: 10px; }
+  .metric-chip strong small { font-size: 5px; }
+  .nav-button, .next-button { min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.05; font-size: 6px; padding-left: 1px; padding-right: 1px; }
+}
+
+/* Small portrait phones remain vertically scrollable; the one-screen target is tablet and landscape. */
+@media (max-width: 600px) and (orientation: portrait) {
+  html, body { height: auto; }
+  body { overflow-x: hidden; overflow-y: auto; }
+  .app-shell { height: auto; min-height: 100dvh; display: block; padding: 10px 10px 8px; }
+  .main-layout { display: flex; flex-direction: column; gap: 11px; }
+  .library-panel { width: 100%; min-height: 0; height: auto; }
+  .letter-grid { height: auto; flex: initial; max-height: 150px; overflow-y: auto; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .practice-panel { display: block; }
+  .practice-card { padding: 10px; }
+  .practice-layout { height: auto; display: flex; flex-direction: column; gap: 10px; }
+  .lesson-side-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 7px; }
+  .lesson-heading { grid-column: 1 / -1; }
+  .live-metrics { grid-column: 1 / -1; }
+  .score-breakdown { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; }
+  .match-track { grid-column: 1 / -1; }
+  #score-hint { grid-column: 1 / -1; }
+  .total-points-banner { margin: 0; }
+  .feedback-row { grid-column: 1 / -1; }
+  .bottom-actions { grid-column: 1 / -1; grid-template-columns: 1fr 1.5fr; }
+  .board-stage { display: flex; flex-direction: column; gap: 5px; }
+  .canvas-wrap { width: 100%; height: auto; aspect-ratio: 900 / 560; min-height: 0; }
+  .board-bottomline { align-items: flex-start; flex-direction: column; }
+  .board-controls { align-self: flex-end; }
+}
+
 @media print {
   @page { size: A4 landscape; margin: 9mm; }
   body { background:#fff !important; }
@@ -287,4 +494,47 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(71,116,200,.
   .certificate-table td:first-child { font-size:12px !important; }
   .certificate-table tr { break-inside:avoid; }
   .certificate-footer { margin-top:6px !important; }
+}
+
+/* v6: focused layout for a modern tablet in landscape. Keep the lesson controls
+   visible and give the tracing board the space; the library uses fixed-size tiles. */
+@media (min-width: 900px) and (orientation: landscape) and (min-height: 640px) {
+  .app-shell { padding: 8px 12px 6px; }
+  .topbar { margin-bottom: 8px; padding-bottom: 7px; }
+
+  .main-layout {
+    grid-template-columns: 215px minmax(0, 1fr);
+    gap: 10px;
+  }
+  .library-panel { padding: 11px 9px 8px; }
+  .panel-heading { margin-bottom: 7px; }
+  .category-tabs { margin-bottom: 7px; }
+
+  .letter-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: clamp(40px, calc((100dvh - 280px) / 9), 52px);
+    grid-auto-flow: row;
+    align-content: start;
+    gap: 5px;
+    overflow: hidden;
+    height: auto;
+    flex: 1 1 auto;
+  }
+  .letter-card { min-height: 0; border-radius: 9px; }
+  .letter-card .glyph { font-size: 23px; line-height: 1.1; }
+  .letter-card .roman { font-size: 8px; }
+  .letter-card .letter-average { font-size: 7px; }
+
+  .practice-layout {
+    grid-template-columns: minmax(175px, 22%) minmax(0, 1fr);
+    gap: 10px;
+  }
+  .practice-card { padding: 10px; }
+  .lesson-side-panel { gap: 6px; }
+  .bottom-actions { grid-template-columns: 1fr; gap: 5px; }
+  .nav-button, .next-button { min-height: 39px; font-size: 10px; }
+
+  /* Parent guidance remains on the welcome screen; hiding these two small
+     extras gives the interactive lesson the full tablet viewport height. */
+  .teacher-note, .app-footer { display: none; }
 }

@@ -54,68 +54,73 @@
       </aside>
 
       <section class="practice-panel" aria-labelledby="lesson-title">
-        <div class="lesson-heading">
-          <div class="lesson-title-wrap">
-            <p class="eyebrow" id="lesson-category">स्वर • धडा १ / १५</p>
-            <div class="lesson-title-line">
-              <h2 id="lesson-title">अ</h2>
-              <p class="lesson-pronunciation" id="lesson-pronunciation">a · अननस</p>
-            </div>
-          </div>
-          <div class="lesson-actions">
-            <span class="completion-pill" id="completion-pill">नवीन अक्षर</span>
-          </div>
-        </div>
-
         <div class="practice-card">
-          <div class="board-topline">
-            <div class="board-instruction"><span class="instruction-dot"></span><span id="board-instruction">अक्षराच्या ठिपक्यांवरून अ गिरवा.</span></div>
-            <div class="live-metrics" aria-live="polite">
-              <div class="metric-chip timer-chip"><span class="metric-label">वेळ</span><strong id="timer-display">००:००</strong></div>
-              <div class="metric-chip score-chip"><span class="metric-label">स्मार्ट गुण</span><strong><span id="live-score">०.०</span><small> / १०</small></strong></div>
-            </div>
-          </div>
-          <div class="score-breakdown" aria-live="polite">
-            <div class="score-part"><span>आकार-जुळणी</span><strong id="match-score">०.० / ७</strong></div>
-            <div class="score-part"><span>वेळेचे गुण</span><strong id="time-score">३.० / ३</strong></div>
-            <div class="match-track"><div id="match-fill"></div></div>
-            <p id="score-hint">संपूर्ण अक्षर योग्य आकारात गिरवल्यावर गुण मिळतील.</p>
-          </div>
-          <div class="total-points-banner" aria-live="polite">
-            <div class="total-points-label">
-              <span lang="mr">आतापर्यंत मिळवलेले एकूण गुण</span>
-              <span lang="en">Total Points Earned</span>
-            </div>
-            <strong id="total-points-earned">०.०</strong>
-          </div>
-          <div class="canvas-wrap" id="canvas-wrap">
-            <canvas id="guide-canvas" width="900" height="560" aria-hidden="true"></canvas>
-            <canvas id="draw-canvas" width="900" height="560" aria-label="मराठी अक्षर गिरवण्यासाठी लेखन फलक"></canvas>
-            <div class="canvas-corner-note" id="canvas-note">मुख्य आकृतीपासून सुरुवात करा</div>
-          </div>
-          <div class="board-bottomline">
-            <div class="stroke-steps" aria-label="लेखनाच्या सूचना">
-              <div class="step-item"><span class="step-number step-one">१</span><span>आकृती / वळण</span></div>
-              <span class="step-arrow">›</span>
-              <div class="step-item"><span class="step-number step-two">२</span><span>दांडी / तपशील</span></div>
-              <span class="step-arrow">›</span>
-              <div class="step-item"><span class="step-number step-three">३</span><span>शिरोरेषा शेवटी</span></div>
-            </div>
-            <div class="board-controls">
-              <button class="secondary-button" id="undo-button" type="button">↶ मागे</button>
-              <button class="clear-button" id="clear-button" type="button">पुसा व वेळ पुन्हा सुरू करा</button>
-            </div>
-          </div>
-        </div>
+          <div class="practice-layout">
+            <aside class="lesson-side-panel" aria-label="सध्याचा अक्षरधडा">
+              <div class="lesson-heading">
+                <div class="lesson-title-wrap">
+                  <p class="eyebrow" id="lesson-category">स्वर • धडा १ / १५</p>
+                  <div class="lesson-title-line">
+                    <h2 id="lesson-title">अ</h2>
+                    <p class="lesson-pronunciation" id="lesson-pronunciation">a · अननस</p>
+                  </div>
+                </div>
+                <div class="lesson-actions">
+                  <span class="completion-pill" id="completion-pill">नवीन अक्षर</span>
+                </div>
+              </div>
 
-        <div class="feedback-row" aria-live="polite">
-          <div class="feedback-message" id="feedback-message"><span class="feedback-icon">🌱</span><span>हळूवार लिहा. प्रत्येक वळण नीट गिरवा!</span></div>
-          <div class="feedback-score" id="feedback-score"></div>
-        </div>
+              <div class="live-metrics" aria-live="polite">
+                <div class="metric-chip timer-chip"><span class="metric-label">वेळ</span><strong id="timer-display">००:००</strong></div>
+                <div class="metric-chip score-chip"><span class="metric-label">स्मार्ट गुण</span><strong><span id="live-score">०.०</span><small> / १०</small></strong></div>
+              </div>
+              <div class="score-breakdown" aria-live="polite">
+                <div class="score-part"><span>आकार-जुळणी</span><strong id="match-score">०.० / ७</strong></div>
+                <div class="score-part"><span>वेळेचे गुण</span><strong id="time-score">३.० / ३</strong></div>
+                <div class="match-track"><div id="match-fill"></div></div>
+                <p id="score-hint">संपूर्ण अक्षर योग्य आकारात गिरवल्यावर गुण मिळतील.</p>
+              </div>
+              <div class="total-points-banner" aria-live="polite">
+                <div class="total-points-label">
+                  <span lang="mr">आतापर्यंत मिळवलेले एकूण गुण</span>
+                  <span lang="en">Total Points Earned</span>
+                </div>
+                <strong id="total-points-earned">०.०</strong>
+              </div>
+              <div class="feedback-row" aria-live="polite">
+                <div class="feedback-message" id="feedback-message"><span class="feedback-icon">🌱</span><span>हळूवार लिहा. प्रत्येक वळण नीट गिरवा!</span></div>
+                <div class="feedback-score" id="feedback-score"></div>
+              </div>
+              <div class="bottom-actions">
+                <button class="nav-button" id="prev-button" type="button">← मागील अक्षर</button>
+                <button class="next-button" id="next-button" type="button">पुढील अक्षर · गुण जतन करा →</button>
+              </div>
+            </aside>
 
-        <div class="bottom-actions">
-          <button class="nav-button" id="prev-button" type="button">← मागील अक्षर</button>
-          <button class="next-button" id="next-button" type="button">पुढील अक्षर · गुण जतन करा →</button>
+            <div class="board-stage">
+              <div class="board-topline">
+                <div class="board-instruction"><span class="instruction-dot"></span><span id="board-instruction">अक्षराच्या ठिपक्यांवरून अ गिरवा.</span></div>
+              </div>
+              <div class="canvas-wrap" id="canvas-wrap">
+                <canvas id="guide-canvas" width="900" height="560" aria-hidden="true"></canvas>
+                <canvas id="draw-canvas" width="900" height="560" aria-label="मराठी अक्षर गिरवण्यासाठी लेखन फलक"></canvas>
+                <div class="canvas-corner-note" id="canvas-note">मुख्य आकृतीपासून सुरुवात करा</div>
+              </div>
+              <div class="board-bottomline">
+                <div class="stroke-steps" aria-label="लेखनाच्या सूचना">
+                  <div class="step-item"><span class="step-number step-one">१</span><span>आकृती / वळण</span></div>
+                  <span class="step-arrow">›</span>
+                  <div class="step-item"><span class="step-number step-two">२</span><span>दांडी / तपशील</span></div>
+                  <span class="step-arrow">›</span>
+                  <div class="step-item"><span class="step-number step-three">३</span><span>शिरोरेषा शेवटी</span></div>
+                </div>
+                <div class="board-controls">
+                  <button class="secondary-button" id="undo-button" type="button">↶ मागे</button>
+                  <button class="clear-button" id="clear-button" type="button">पुसा व वेळ पुन्हा सुरू करा</button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="teacher-note">
