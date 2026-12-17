@@ -115,6 +115,10 @@ let currentFormIndex = 0;
 let manualSequenceActive = false;
 let manualSequenceBaseIndex = -1;
 let automaticCursorPosition = -1;
+// After the first pass, cycle through every individual form from lowest average score upward.
+let weakestReviewOrder = [];
+let weakestReviewIndex = -1;
+let weakestReviewActive = false;
 let letterPickerExpanded = false;
 let strokes = [];
 let currentStroke = null;
@@ -223,14 +227,20 @@ function loadOrCreateProfile(name) {
         positiveAttempts: Math.max(0, Number(source.positiveAttempts) || 0)
       };
     }
+    // Each अक्षररूप is the source of truth. Rebuild the base-character totals
+    // from its individual forms so क, का, कि, की ... can never overwrite one another.
+    const formRecords = Object.values(validForms);
+    const combinedAttempts = formRecords.reduce((sum, stats) => sum + stats.attempts, 0);
+    const combinedTotal = Math.round(formRecords.reduce((sum, stats) => sum + stats.totalScore, 0) * 10) / 10;
+    const latestForm = formRecords.filter((stats) => stats.lastAttemptAt).sort((a, b) => String(b.lastAttemptAt).localeCompare(String(a.lastAttemptAt)))[0];
     profile.characters[letter.ch] = {
-      attempts,
-      totalScore,
-      averageScore: attempts ? totalScore / attempts : 0,
-      bestScore: Math.max(0, Number(old.bestScore) || 0),
-      lastScore: Math.max(0, Number(old.lastScore) || 0),
-      lastAttemptAt: old.lastAttemptAt || null,
-      positiveAttempts: Math.max(0, Number(old.positiveAttempts) || 0),
+      attempts: combinedAttempts,
+      totalScore: combinedTotal,
+      averageScore: combinedAttempts ? combinedTotal / combinedAttempts : 0,
+      bestScore: Math.max(0, ...formRecords.map((stats) => stats.bestScore)),
+      lastScore: latestForm ? latestForm.lastScore : Math.max(0, Number(old.lastScore) || 0),
+      lastAttemptAt: latestForm ? latestForm.lastAttemptAt : (old.lastAttemptAt || null),
+      positiveAttempts: formRecords.reduce((sum, stats) => sum + stats.positiveAttempts, 0),
       forms: validForms
     };
   }
@@ -358,6 +368,10 @@ function selectAutomaticLesson(position) {
   manualSequenceActive = false;
   manualSequenceBaseIndex = -1;
   automaticCursorPosition = Math.max(0, Math.min(ALL_LESSONS.length - 1, position));
+  if (weakestReviewActive && weakestReviewOrder.length) {
+    const queueIndex = weakestReviewOrder.indexOf(automaticCursorPosition);
+    if (queueIndex >= 0) weakestReviewIndex = queueIndex;
+  }
   const lesson = ALL_LESSONS[automaticCursorPosition];
   loadLesson(lesson.letterIndex, lesson.formIndex);
 }
@@ -377,7 +391,8 @@ function renderLesson() {
   const sequenceLabel = letter.group === 'swar'
     ? `${toDevanagariNumber(currentFormIndex + 1)} / ${toDevanagariNumber(forms.length)}`
     : `${toDevanagariNumber(currentFormIndex + 1)} / १४ चौदाखडी`;
-  $('lesson-category').textContent = `${GROUP_LABELS[letter.group]} • ${sequenceLabel}`;
+  const reviewLabel = weakestReviewActive && !manualSequenceActive ? 'कमकुवत रूपे प्रथम • ' : '';
+  $('lesson-category').textContent = `${reviewLabel}${GROUP_LABELS[letter.group]} • ${sequenceLabel}`;
   $('lesson-title').textContent = form.glyph;
   $('lesson-pronunciation').textContent = letter.group === 'swar'
     ? `${letter.roman} · ${letter.word}`
@@ -830,8 +845,17 @@ function activateChild(name) {
   $('student-chip').textContent = `विद्यार्थी: ${activeProfile.name}`;
   $('welcome-screen').hidden = true;
   setLetterPicker(false);
+  weakestReviewOrder = [];
+  weakestReviewIndex = -1;
+  weakestReviewActive = completedCount() >= TOTAL_LESSONS;
+  if (weakestReviewActive) {
+    weakestReviewOrder = buildWeakestReviewOrder();
+    weakestReviewIndex = 0;
+  }
   const firstIncomplete = findNextIncompleteLessonPosition(-1);
-  const startPosition = firstIncomplete >= 0 ? firstIncomplete : weakestLessonPosition();
+  const startPosition = weakestReviewActive
+    ? weakestReviewOrder[0]
+    : firstIncomplete;
   selectAutomaticLesson(startPosition < 0 ? 0 : startPosition);
   renderGrid();
 }
@@ -857,16 +881,47 @@ function findNextIncompleteLessonPosition(afterPosition) {
   return -1;
 }
 
-function weakestLessonPosition() {
-  const ordered = ALL_LESSONS.map((lesson, position) => ({
+function buildWeakestReviewOrder() {
+  return ALL_LESSONS.map((lesson, position) => ({
     position,
     stats: formStatsFor(lesson.letterIndex, lesson.formIndex)
-  })).sort((a, b) => a.stats.averageScore - b.stats.averageScore || a.stats.bestScore - b.stats.bestScore || b.stats.attempts - a.stats.attempts);
-  return ordered.length ? ordered[0].position : 0;
+  })).sort((a, b) =>
+    a.stats.averageScore - b.stats.averageScore ||
+    a.stats.bestScore - b.stats.bestScore ||
+    b.stats.attempts - a.stats.attempts ||
+    a.position - b.position
+  ).map((entry) => entry.position);
+}
+
+function weakestLessonPosition() {
+  return buildWeakestReviewOrder()[0] ?? 0;
 }
 
 function nextAutomaticLessonPosition(afterCurrent = true) {
-  if (completedCount() >= TOTAL_LESSONS) return weakestLessonPosition();
+  if (completedCount() >= TOTAL_LESSONS) {
+    // Build a weakest-to-strongest order once per 519-form review cycle, then
+    // visit every form exactly once before recalculating the ranking.
+    if (!weakestReviewActive || !weakestReviewOrder.length) {
+      weakestReviewActive = true;
+      weakestReviewOrder = buildWeakestReviewOrder();
+      weakestReviewIndex = -1;
+    }
+    if (afterCurrent || weakestReviewIndex < 0) {
+      const nextIndex = weakestReviewIndex + 1;
+      if (nextIndex >= weakestReviewOrder.length) {
+        // Scores may have changed during the review cycle; rank all forms again.
+        weakestReviewOrder = buildWeakestReviewOrder();
+        weakestReviewIndex = 0;
+      } else {
+        weakestReviewIndex = nextIndex;
+      }
+    }
+    return weakestReviewOrder[weakestReviewIndex] ?? 0;
+  }
+
+  weakestReviewActive = false;
+  weakestReviewOrder = [];
+  weakestReviewIndex = -1;
   // Automatic practice keeps its own cursor. Manually opening a character does not
   // disturb the fixed first-pass order; after a manual चौदाखडी, resume where it paused.
   const searchFrom = afterCurrent ? automaticCursorPosition : automaticCursorPosition - 1;
@@ -884,19 +939,30 @@ function recordCurrentAttempt() {
     timerPausedAt = performance.now();
   }
   const letter = LETTERS[currentIndex];
-  const aggregate = statsFor(letter);
   const formStats = currentFormStats();
   const { smartScore } = currentScoreParts();
   const earnedScore = latestMetrics.accepted ? Math.round(smartScore * 10) / 10 : 0;
-  for (const stats of [formStats, aggregate]) {
-    stats.attempts += 1;
-    stats.totalScore = Math.round((stats.totalScore + earnedScore) * 10) / 10;
-    stats.averageScore = stats.totalScore / stats.attempts;
-    stats.bestScore = Math.max(stats.bestScore, earnedScore);
-    stats.lastScore = earnedScore;
-    stats.lastAttemptAt = new Date().toISOString();
-    if (earnedScore > 0) stats.positiveAttempts += 1;
-  }
+  const attemptedAt = new Date().toISOString();
+  formStats.attempts += 1;
+  formStats.totalScore = Math.round((formStats.totalScore + earnedScore) * 10) / 10;
+  formStats.averageScore = formStats.totalScore / formStats.attempts;
+  formStats.bestScore = Math.max(formStats.bestScore, earnedScore);
+  formStats.lastScore = earnedScore;
+  formStats.lastAttemptAt = attemptedAt;
+  if (earnedScore > 0) formStats.positiveAttempts += 1;
+
+  // Keep the base-character summary as a derived total; individual form records
+  // remain independent and are what completion and weakest-first use.
+  const aggregate = statsFor(letter);
+  const allFormStats = formsFor(letter).map((form) => formStatsFor(letter, form));
+  aggregate.attempts = allFormStats.reduce((sum, stats) => sum + stats.attempts, 0);
+  aggregate.totalScore = Math.round(allFormStats.reduce((sum, stats) => sum + stats.totalScore, 0) * 10) / 10;
+  aggregate.averageScore = aggregate.attempts ? aggregate.totalScore / aggregate.attempts : 0;
+  aggregate.bestScore = Math.max(0, ...allFormStats.map((stats) => stats.bestScore));
+  aggregate.positiveAttempts = allFormStats.reduce((sum, stats) => sum + stats.positiveAttempts, 0);
+  const latestForm = allFormStats.filter((stats) => stats.lastAttemptAt).sort((a, b) => String(b.lastAttemptAt).localeCompare(String(a.lastAttemptAt)))[0];
+  aggregate.lastScore = latestForm ? latestForm.lastScore : 0;
+  aggregate.lastAttemptAt = latestForm ? latestForm.lastAttemptAt : null;
   saveActiveProfile();
   updateProgress();
   renderGrid();
@@ -936,13 +1002,16 @@ function openCertificate() {
   rows.innerHTML = '';
   let totalAttempts = 0;
   let grandTotal = 0;
-  for (const letter of LETTERS) {
-    const stats = statsFor(letter);
+  for (const lesson of ALL_LESSONS) {
+    const letter = LETTERS[lesson.letterIndex];
+    const form = formsFor(letter)[lesson.formIndex];
+    const stats = formStatsFor(lesson.letterIndex, lesson.formIndex);
     totalAttempts += stats.attempts;
     grandTotal += stats.totalScore;
     const tr = document.createElement('tr');
     const values = [
       letter.ch,
+      form.glyph,
       stats.attempts ? toDevanagariNumber(stats.attempts) : '०',
       stats.attempts ? formatOne(stats.totalScore) : '०.०',
       stats.attempts ? formatOne(stats.averageScore) : '—',
@@ -952,7 +1021,8 @@ function openCertificate() {
       const td = document.createElement('td');
       td.textContent = value;
       if (!stats.attempts) td.classList.add('not-attempted');
-      if (index === 0) td.lang = 'mr';
+      if (index < 2) td.lang = 'mr';
+      if (index === 1) td.classList.add('form-glyph-cell');
       tr.appendChild(td);
     });
     rows.appendChild(tr);
