@@ -61,6 +61,40 @@ const LETTERS = [
 
 
 const GROUP_LABELS = { swar: 'स्वर', vyanjan: 'व्यंजने', jodakshar: 'जोडाक्षरे' };
+// Modern Marathi चौदाखडी: 14 vowel forms, applied to each consonant and common conjunct.
+const CHAUD_FORMS = [
+  { id: 'a', vowel: 'अ', mark: '', roman: 'a', name: 'अकार' },
+  { id: 'aa', vowel: 'आ', mark: 'ा', roman: 'aa', name: 'काना' },
+  { id: 'i', vowel: 'इ', mark: 'ि', roman: 'i', name: 'ऱ्हस्व वेलांटी' },
+  { id: 'ii', vowel: 'ई', mark: 'ी', roman: 'ee', name: 'दीर्घ वेलांटी' },
+  { id: 'u', vowel: 'उ', mark: 'ु', roman: 'u', name: 'ऱ्हस्व उकार' },
+  { id: 'uu', vowel: 'ऊ', mark: 'ू', roman: 'oo', name: 'दीर्घ उकार' },
+  { id: 'e', vowel: 'ए', mark: 'े', roman: 'e', name: 'एक मात्रा' },
+  { id: 'ae', vowel: 'ॲ', mark: 'ॅ', roman: 'ae', name: 'अर्धचंद्र' },
+  { id: 'ai', vowel: 'ऐ', mark: 'ै', roman: 'ai', name: 'दोन मात्रा' },
+  { id: 'o', vowel: 'ओ', mark: 'ो', roman: 'o', name: 'काना आणि एक मात्रा' },
+  { id: 'ao', vowel: 'ऑ', mark: 'ॉ', roman: 'aw', name: 'काना आणि अर्धचंद्र' },
+  { id: 'au', vowel: 'औ', mark: 'ौ', roman: 'au', name: 'काना आणि दोन मात्रा' },
+  { id: 'am', vowel: 'अं', mark: 'ं', roman: 'am', name: 'अनुस्वार' },
+  { id: 'ah', vowel: 'अः', mark: 'ः', roman: 'aha', name: 'विसर्ग' }
+];
+const PICKER_ROWS = [
+  { label: 'स्वर', chars: LETTERS.filter((letter) => letter.group === 'swar').map((letter) => letter.ch), vowels: true },
+  { label: 'क-वर्ग', chars: ['क', 'ख', 'ग', 'घ', 'ङ'] },
+  { label: 'च-वर्ग', chars: ['च', 'छ', 'ज', 'झ', 'ञ'] },
+  { label: 'ट-वर्ग', chars: ['ट', 'ठ', 'ड', 'ढ', 'ण'] },
+  { label: 'त-वर्ग', chars: ['त', 'थ', 'द', 'ध', 'न'] },
+  { label: 'प-वर्ग', chars: ['प', 'फ', 'ब', 'भ', 'म'] },
+  { label: 'अंतःस्थ', chars: ['य', 'र', 'ल', 'व'] },
+  { label: 'ऊष्म', chars: ['श', 'ष', 'स', 'ह', 'ळ'] },
+  { label: 'जोडाक्षरे', chars: ['क्ष', 'ज्ञ'] }
+];
+function formsFor(letter) {
+  if (letter.group === 'swar') return [{ id: 'base', glyph: letter.ch, vowel: letter.ch, roman: letter.roman, name: letter.word }];
+  return CHAUD_FORMS.map((form) => ({ ...form, glyph: letter.ch + form.mark }));
+}
+const TOTAL_LESSONS = LETTERS.reduce((sum, letter) => sum + formsFor(letter).length, 0);
+const ALL_LESSONS = LETTERS.flatMap((letter, letterIndex) => formsFor(letter).map((form, formIndex) => ({ letterIndex, formIndex, formId: form.id })));
 const DEV_FONT = '600 430px "Noto Sans Devanagari", "Nirmala UI", "Mangal", sans-serif';
 const W = 900;
 const H = 560;
@@ -77,7 +111,11 @@ const guideCtx = guideCanvas.getContext('2d', { willReadFrequently: true });
 const drawCtx = drawCanvas.getContext('2d');
 
 let currentIndex = 0;
-let activeCategory = 'swar';
+let currentFormIndex = 0;
+let manualSequenceActive = false;
+let manualSequenceBaseIndex = -1;
+let automaticCursorPosition = -1;
+let letterPickerExpanded = false;
 let strokes = [];
 let currentStroke = null;
 let isDrawing = false;
@@ -111,13 +149,16 @@ function storageKeyForName(name) {
   return PROFILE_PREFIX + encodeURIComponent(normalizeName(name));
 }
 
+function emptyStats() {
+  return { attempts: 0, totalScore: 0, averageScore: 0, bestScore: 0, lastScore: 0, lastAttemptAt: null, positiveAttempts: 0 };
+}
+
 function createEmptyProfile(name) {
   const characters = {};
   for (const letter of LETTERS) {
-    characters[letter.ch] = {
-      attempts: 0, totalScore: 0, averageScore: 0, bestScore: 0,
-      lastScore: 0, lastAttemptAt: null, positiveAttempts: 0
-    };
+    const forms = {};
+    for (const form of formsFor(letter)) forms[form.id] = emptyStats();
+    characters[letter.ch] = { ...emptyStats(), forms };
   }
   const now = new Date().toISOString();
   return { name, createdAt: now, updatedAt: now, characters };
@@ -162,6 +203,26 @@ function loadOrCreateProfile(name) {
     const old = profile.characters[letter.ch] || {};
     const attempts = Math.max(0, Number(old.attempts) || 0);
     const totalScore = Math.max(0, Number(old.totalScore) || 0);
+    const forms = old.forms && typeof old.forms === 'object' ? old.forms : {};
+    const validForms = {};
+    const descriptors = formsFor(letter);
+    for (const [formIndex, form] of descriptors.entries()) {
+      const saved = forms[form.id];
+      // Migrate old V6 character-level results into the base form without losing history.
+      const legacyBase = !saved && formIndex === 0 && attempts > 0;
+      const source = saved || (legacyBase ? old : {});
+      const formAttempts = Math.max(0, Number(source.attempts) || 0);
+      const formTotal = Math.max(0, Number(source.totalScore) || 0);
+      validForms[form.id] = {
+        attempts: formAttempts,
+        totalScore: formTotal,
+        averageScore: formAttempts ? formTotal / formAttempts : 0,
+        bestScore: Math.max(0, Number(source.bestScore) || 0),
+        lastScore: Math.max(0, Number(source.lastScore) || 0),
+        lastAttemptAt: source.lastAttemptAt || null,
+        positiveAttempts: Math.max(0, Number(source.positiveAttempts) || 0)
+      };
+    }
     profile.characters[letter.ch] = {
       attempts,
       totalScore,
@@ -169,7 +230,8 @@ function loadOrCreateProfile(name) {
       bestScore: Math.max(0, Number(old.bestScore) || 0),
       lastScore: Math.max(0, Number(old.lastScore) || 0),
       lastAttemptAt: old.lastAttemptAt || null,
-      positiveAttempts: Math.max(0, Number(old.positiveAttempts) || 0)
+      positiveAttempts: Math.max(0, Number(old.positiveAttempts) || 0),
+      forms: validForms
     };
   }
   profile.name = profile.name || name.trim();
@@ -181,19 +243,32 @@ function loadOrCreateProfile(name) {
 function statsFor(letterOrChar) {
   const ch = typeof letterOrChar === 'string' ? letterOrChar : letterOrChar.ch;
   if (!activeProfile) return { attempts: 0, totalScore: 0, averageScore: 0, bestScore: 0, lastScore: 0, lastAttemptAt: null, positiveAttempts: 0 };
-  return activeProfile.characters[ch] || (activeProfile.characters[ch] = {
-    attempts: 0, totalScore: 0, averageScore: 0, bestScore: 0,
-    lastScore: 0, lastAttemptAt: null, positiveAttempts: 0
-  });
+  return activeProfile.characters[ch] || (activeProfile.characters[ch] = { ...emptyStats(), forms: {} });
 }
 
+function formStatsFor(letterOrIndex, formOrIndex) {
+  const letter = typeof letterOrIndex === 'number' ? LETTERS[letterOrIndex] : letterOrIndex;
+  const form = typeof formOrIndex === 'number' ? formsFor(letter)[formOrIndex] : formOrIndex;
+  const aggregate = statsFor(letter);
+  if (!aggregate.forms) aggregate.forms = {};
+  if (!aggregate.forms[form.id]) aggregate.forms[form.id] = emptyStats();
+  return aggregate.forms[form.id];
+}
+
+function currentForm() { return formsFor(LETTERS[currentIndex])[currentFormIndex]; }
+function currentFormStats() { return formStatsFor(currentIndex, currentFormIndex); }
 function completedCount() {
   if (!activeProfile) return 0;
-  return LETTERS.filter((letter) => statsFor(letter).totalScore > 0).length;
+  return ALL_LESSONS.filter((lesson) => formStatsFor(lesson.letterIndex, lesson.formIndex).totalScore > 0).length;
 }
 
-function categoryLetters(category) {
-  return LETTERS.map((letter, index) => ({ ...letter, index })).filter((letter) => letter.group === category);
+function letterCompleted(letter) {
+  const index = LETTERS.findIndex((entry) => entry.ch === letter.ch);
+  return formsFor(letter).every((form, formIndex) => formStatsFor(index, formIndex).totalScore > 0);
+}
+
+function lessonPosition(letterIndex, formIndex) {
+  return ALL_LESSONS.findIndex((lesson) => lesson.letterIndex === letterIndex && lesson.formIndex === formIndex);
 }
 
 function totalPointsEarned() {
@@ -203,39 +278,52 @@ function totalPointsEarned() {
 
 function updateProgress() {
   const count = completedCount();
-  const pct = Math.round((count / LETTERS.length) * 100);
-  $('progress-label').textContent = `${toDevanagariNumber(count)} / ${toDevanagariNumber(LETTERS.length)} अक्षरे पूर्ण`;
+  const pct = Math.round((count / TOTAL_LESSONS) * 100);
+  $('progress-label').textContent = `${toDevanagariNumber(count)} / ${toDevanagariNumber(TOTAL_LESSONS)} रूपे पूर्ण`;
   $('progress-percent').textContent = `${toDevanagariNumber(pct)}%`;
   $('progress-fill').style.width = `${pct}%`;
   $('total-points-earned').textContent = formatOne(totalPointsEarned());
 }
 
 function renderGrid() {
-  const list = categoryLetters(activeCategory);
   grid.innerHTML = '';
-  for (const letter of list) {
-    const stats = statsFor(letter);
-    const done = stats.totalScore > 0;
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'letter-card';
-    if (letter.index === currentIndex) button.classList.add('selected');
-    if (done) button.classList.add('completed');
-    button.setAttribute('aria-label', `${letter.ch}, ${letter.roman}, ${done ? 'सरासरी ' + formatOne(stats.averageScore) : 'सराव बाकी'}`);
-    button.innerHTML = `<span class="glyph" lang="mr">${letter.ch}</span><span class="roman">${letter.roman}</span><span class="letter-average">${done ? formatOne(stats.averageScore) + ' गुण' : 'बाकी'}</span>`;
-    button.addEventListener('click', () => selectLetter(letter.index));
-    grid.appendChild(button);
+  for (const row of PICKER_ROWS) {
+    const section = document.createElement('section');
+    section.className = `letter-row${row.vowels ? ' vowel-row' : ''}`;
+    const heading = document.createElement('h3');
+    heading.className = 'letter-row-heading';
+    heading.textContent = row.label;
+    const cells = document.createElement('div');
+    cells.className = 'letter-row-cells';
+    for (const ch of row.chars) {
+      const index = LETTERS.findIndex((letter) => letter.ch === ch);
+      if (index < 0) continue;
+      const letter = LETTERS[index];
+      const stats = statsFor(letter);
+      const done = letterCompleted(letter);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'letter-card';
+      if (index === currentIndex) button.classList.add('selected');
+      if (done) button.classList.add('completed');
+      button.setAttribute('aria-label', `${letter.ch}, ${done ? 'चौदाखडी पूर्ण' : 'सराव बाकी'}; सरासरी ${formatOne(stats.averageScore)}`);
+      const formCount = formsFor(letter).length;
+      const completeForms = formsFor(letter).filter((form, formIndex) => formStatsFor(index, formIndex).totalScore > 0).length;
+      button.innerHTML = `<span class="glyph" lang="mr">${letter.ch}</span><span class="letter-average">${toDevanagariNumber(completeForms)}/${toDevanagariNumber(formCount)}</span>`;
+      button.addEventListener('click', () => selectLetter(index));
+      cells.appendChild(button);
+    }
+    section.append(heading, cells);
+    grid.appendChild(section);
   }
 }
 
-function setCategory(category) {
-  activeCategory = category;
-  document.querySelectorAll('.category-tab').forEach((tab) => {
-    const active = tab.dataset.category === category;
-    tab.classList.toggle('active', active);
-    tab.setAttribute('aria-selected', String(active));
-  });
-  renderGrid();
+function setLetterPicker(expanded) {
+  letterPickerExpanded = Boolean(expanded);
+  $('letter-picker').hidden = !letterPickerExpanded;
+  $('letter-picker-toggle').setAttribute('aria-expanded', String(letterPickerExpanded));
+  $('letter-picker-toggle').classList.toggle('expanded', letterPickerExpanded);
+  $('letter-picker-toggle-label').textContent = letterPickerExpanded ? 'अक्षर निवड बंद करा' : 'मुळाक्षरे निवडा';
 }
 
 function startLessonTimer() {
@@ -245,14 +333,10 @@ function startLessonTimer() {
   updateLiveScore();
 }
 
-function selectLetter(index) {
+function loadLesson(index, formIndex = 0) {
   currentIndex = Math.max(0, Math.min(LETTERS.length - 1, index));
-  activeCategory = LETTERS[currentIndex].group;
-  document.querySelectorAll('.category-tab').forEach((tab) => {
-    const active = tab.dataset.category === activeCategory;
-    tab.classList.toggle('active', active);
-    tab.setAttribute('aria-selected', String(active));
-  });
+  const forms = formsFor(LETTERS[currentIndex]);
+  currentFormIndex = Math.max(0, Math.min(forms.length - 1, formIndex));
   strokes = [];
   currentStroke = null;
   isDrawing = false;
@@ -263,23 +347,49 @@ function selectLetter(index) {
   startLessonTimer();
 }
 
+function selectLetter(index) {
+  manualSequenceActive = true;
+  manualSequenceBaseIndex = index;
+  setLetterPicker(false);
+  loadLesson(index, 0);
+}
+
+function selectAutomaticLesson(position) {
+  manualSequenceActive = false;
+  manualSequenceBaseIndex = -1;
+  automaticCursorPosition = Math.max(0, Math.min(ALL_LESSONS.length - 1, position));
+  const lesson = ALL_LESSONS[automaticCursorPosition];
+  loadLesson(lesson.letterIndex, lesson.formIndex);
+}
+
+function selectPreviousLesson() {
+  const currentPosition = lessonPosition(currentIndex, currentFormIndex);
+  if (currentPosition > 0) selectAutomaticLesson(currentPosition - 1);
+}
+
 function renderLesson() {
   const letter = LETTERS[currentIndex];
-  const groupList = categoryLetters(letter.group);
-  const localIndex = groupList.findIndex((entry) => entry.index === currentIndex) + 1;
-  const stats = statsFor(letter);
+  const forms = formsFor(letter);
+  const form = currentForm();
+  const aggregate = statsFor(letter);
+  const stats = currentFormStats();
   const done = stats.totalScore > 0;
-  $('lesson-category').textContent = `${GROUP_LABELS[letter.group]} • धडा ${toDevanagariNumber(localIndex)} / ${toDevanagariNumber(groupList.length)}`;
-  $('lesson-title').textContent = letter.ch;
-  $('lesson-pronunciation').textContent = `${letter.roman} · ${letter.word}`;
+  const sequenceLabel = letter.group === 'swar'
+    ? `${toDevanagariNumber(currentFormIndex + 1)} / ${toDevanagariNumber(forms.length)}`
+    : `${toDevanagariNumber(currentFormIndex + 1)} / १४ चौदाखडी`;
+  $('lesson-category').textContent = `${GROUP_LABELS[letter.group]} • ${sequenceLabel}`;
+  $('lesson-title').textContent = form.glyph;
+  $('lesson-pronunciation').textContent = letter.group === 'swar'
+    ? `${letter.roman} · ${letter.word}`
+    : `${letter.ch} + ${form.vowel} = ${form.glyph} · ${form.name}`;
   $('completion-pill').textContent = done ? `पूर्ण ✓ • सरासरी ${formatOne(stats.averageScore)}` : 'गुण मिळवायचे आहेत';
   $('completion-pill').classList.toggle('done', done);
-  $('board-instruction').textContent = `अक्षराच्या ठिपक्यांवरून ${letter.ch} गिरवा.`;
+  $('board-instruction').textContent = `अक्षराच्या ठिपक्यांवरून ${form.glyph} गिरवा.`;
   $('canvas-note').textContent = 'मुख्य आकृतीपासून सुरुवात करा';
   $('feedback-message').className = 'feedback-message';
   $('feedback-message').innerHTML = '<span class="feedback-icon">🌱</span><span>हळूवार लिहा. प्रत्येक वळण नीट गिरवा!</span>';
-  $('feedback-score').textContent = stats.attempts ? `या अक्षराचे प्रयत्न: ${toDevanagariNumber(stats.attempts)} • सरासरी: ${formatOne(stats.averageScore)}` : '';
-  $('prev-button').disabled = currentIndex === 0;
+  $('feedback-score').textContent = stats.attempts ? `या रूपाचे प्रयत्न: ${toDevanagariNumber(stats.attempts)} • सरासरी: ${formatOne(stats.averageScore)}` : '';
+  $('prev-button').disabled = lessonPosition(currentIndex, currentFormIndex) === 0;
   renderGrid();
   renderGuide();
   updateProgress();
@@ -303,7 +413,7 @@ function clearDrawing(showMessage = true) {
 
 function renderGuide() {
   guideCtx.clearRect(0, 0, W, H);
-  const letter = LETTERS[currentIndex];
+  const glyph = currentForm().glyph;
   const temp = document.createElement('canvas');
   temp.width = W;
   temp.height = H;
@@ -313,7 +423,7 @@ function renderGuide() {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#000000';
-  ctx.fillText(letter.ch, W / 2, H / 2 + 5 + GLYPH_VERTICAL_SHIFT);
+  ctx.fillText(glyph, W / 2, H / 2 + 5 + GLYPH_VERTICAL_SHIFT);
 
   const image = ctx.getImageData(0, 0, W, H);
   const alpha = image.data;
@@ -358,11 +468,11 @@ function renderGuide() {
     guideCtx.textAlign = 'center';
     guideCtx.textBaseline = 'middle';
     guideCtx.fillStyle = 'rgba(95, 119, 145, .10)';
-    guideCtx.fillText(letter.ch, W / 2, H / 2 + 5 + GLYPH_VERTICAL_SHIFT);
+    guideCtx.fillText(glyph, W / 2, H / 2 + 5 + GLYPH_VERTICAL_SHIFT);
     guideCtx.setLineDash([5, 8]);
     guideCtx.lineWidth = 2;
     guideCtx.strokeStyle = 'rgba(116, 139, 162, .46)';
-    guideCtx.strokeText(letter.ch, W / 2, H / 2 + 5 + GLYPH_VERTICAL_SHIFT);
+    guideCtx.strokeText(glyph, W / 2, H / 2 + 5 + GLYPH_VERTICAL_SHIFT);
     guideCtx.setLineDash([]);
     guideCtx.fillStyle = 'rgba(111, 132, 153, .52)';
     for (let i = 0; i < points.length; i += 3) {
@@ -646,10 +756,15 @@ function formatClock(milliseconds) {
 }
 
 function currentScoreParts() {
-  const possibleMatchPoints = Math.max(0, Math.min(7, latestMetrics.quality / 100 * 7));
+  // Recognition gates are unchanged. Once accepted, give a generous 6-point base;
+  // the final matching point rises quadratically, rewarding unusually close traces.
+  const q = Math.max(0, Math.min(1, latestMetrics.quality / 100));
+  const possibleMatchPoints = latestMetrics.accepted
+    ? 6 + Math.pow(Math.max(0, Math.min(1, (q - 0.74) / 0.26)), 2)
+    : 6 * Math.min(1, latestMetrics.quality / 74);
   const speedPoints = timerPoints();
   const smartScore = latestMetrics.accepted ? possibleMatchPoints + speedPoints : 0;
-  return { possibleMatchPoints, speedPoints, smartScore: Math.max(0, Math.min(10, smartScore)) };
+  return { possibleMatchPoints: Math.min(7, possibleMatchPoints), speedPoints, smartScore: Math.max(0, Math.min(10, smartScore)) };
 }
 
 function updateLiveScore() {
@@ -660,14 +775,14 @@ function updateLiveScore() {
   $('time-score').textContent = `${formatOne(speedPoints)} / ३`;
   $('match-fill').style.width = `${Math.max(0, Math.min(100, latestMetrics.quality))}%`;
   if (latestMetrics.accepted) {
-    $('score-hint').textContent = timerPausedAt ? 'छान! आकार जुळला आहे — वेळ थांबली. पुन्हा गिरवल्यास वेळ पुन्हा सुरू होईल.' : 'छान! आकार-जुळणी योग्य आहे. पुढील अक्षर दाबल्यावर हे गुण जतन होतील.';
+    $('score-hint').textContent = timerPausedAt ? 'छान! आकार जुळला आहे — वेळ थांबली. पुन्हा गिरवल्यास वेळ पुन्हा सुरू होईल.' : 'छान! आकार-जुळणी योग्य आहे. पुढील रूप दाबल्यावर हे गुण जतन होतील.';
     $('feedback-message').className = 'feedback-message success';
-    $('feedback-message').innerHTML = '<span class="feedback-icon">🎉</span><span>वा! अक्षराचा आकार जुळला. आता पुढील अक्षर दाबा.</span>';
+    $('feedback-message').innerHTML = '<span class="feedback-icon">🎉</span><span>वा! अक्षराचा आकार जुळला. आता पुढील रूप दाबा.</span>';
     $('feedback-score').textContent = `${formatOne(smartScore)} / १० स्मार्ट गुण`;
   } else {
     const detail = latestMetrics.hasTrace
       ? `सध्या आकार-जुळणी ${toDevanagariNumber(Math.round(latestMetrics.quality))}%. सर्व भाग योग्य जुळल्यावर गुण मिळतील.`
-      : 'संपूर्ण अक्षर योग्य आकारात गिरवल्यावर गुण मिळतील.';
+      : 'आकार जुळल्यावर आकार-जुळणीचे किमान ६ गुण; अधिक अचूक आकारासाठी आणखी १ गुण मिळू शकतो.';
     $('score-hint').textContent = `${detail} आकार जुळल्यावर वेळेचे गुण एकूणात जोडले जातील; ९० सेकंदांत बोनस हळूहळू कमी होतो.`;
     if (latestMetrics.hasTrace) {
       $('feedback-message').className = 'feedback-message retry';
@@ -691,7 +806,7 @@ function renderChildPicker() {
   names.sort((a, b) => a.localeCompare(b, 'mr'));
   for (const name of names) {
     const { profile } = loadOrCreateProfile(name);
-    const count = LETTERS.filter((letter) => Number(profile.characters[letter.ch]?.totalScore || 0) > 0).length;
+    const count = ALL_LESSONS.filter((lesson) => Number(profile.characters[LETTERS[lesson.letterIndex].ch]?.forms?.[lesson.formId]?.totalScore || 0) > 0 || (lesson.formIndex === 0 && Number(profile.characters[LETTERS[lesson.letterIndex].ch]?.totalScore || 0) > 0)).length;
     const attempts = LETTERS.reduce((sum, letter) => sum + Number(profile.characters[letter.ch]?.attempts || 0), 0);
     const button = document.createElement('button');
     button.type = 'button';
@@ -699,7 +814,7 @@ function renderChildPicker() {
     const title = document.createElement('strong');
     title.textContent = name;
     const meta = document.createElement('span');
-    meta.textContent = `${toDevanagariNumber(count)} / ${toDevanagariNumber(LETTERS.length)} पूर्ण • ${toDevanagariNumber(attempts)} प्रयत्न`;
+    meta.textContent = `${toDevanagariNumber(count)} / ${toDevanagariNumber(TOTAL_LESSONS)} रूपे पूर्ण • ${toDevanagariNumber(attempts)} प्रयत्न`;
     button.append(title, meta);
     button.addEventListener('click', () => activateChild(name));
     container.appendChild(button);
@@ -714,9 +829,10 @@ function activateChild(name) {
   saveActiveProfile();
   $('student-chip').textContent = `विद्यार्थी: ${activeProfile.name}`;
   $('welcome-screen').hidden = true;
-  const firstIncomplete = findNextIncompleteIndex(-1);
-  const startIndex = completedCount() === LETTERS.length ? weakestCharacterIndex() : firstIncomplete;
-  selectLetter(startIndex < 0 ? 0 : startIndex);
+  setLetterPicker(false);
+  const firstIncomplete = findNextIncompleteLessonPosition(-1);
+  const startPosition = firstIncomplete >= 0 ? firstIncomplete : weakestLessonPosition();
+  selectAutomaticLesson(startPosition < 0 ? 0 : startPosition);
   renderGrid();
 }
 
@@ -732,24 +848,30 @@ function createChildFromInput() {
   activateChild(existing || rawName);
 }
 
-function findNextIncompleteIndex(afterIndex) {
-  for (let step = 1; step <= LETTERS.length; step++) {
-    const index = (afterIndex + step + LETTERS.length) % LETTERS.length;
-    if (statsFor(LETTERS[index]).totalScore <= 0) return index;
+function findNextIncompleteLessonPosition(afterPosition) {
+  for (let step = 1; step <= ALL_LESSONS.length; step++) {
+    const position = (afterPosition + step + ALL_LESSONS.length) % ALL_LESSONS.length;
+    const lesson = ALL_LESSONS[position];
+    if (formStatsFor(lesson.letterIndex, lesson.formIndex).totalScore <= 0) return position;
   }
   return -1;
 }
 
-function weakestCharacterIndex() {
-  const ordered = LETTERS.map((letter, index) => ({ letter, index, stats: statsFor(letter) }))
-    .sort((a, b) => a.stats.averageScore - b.stats.averageScore || a.stats.bestScore - b.stats.bestScore || b.stats.attempts - a.stats.attempts);
-  return ordered.length ? ordered[0].index : 0;
+function weakestLessonPosition() {
+  const ordered = ALL_LESSONS.map((lesson, position) => ({
+    position,
+    stats: formStatsFor(lesson.letterIndex, lesson.formIndex)
+  })).sort((a, b) => a.stats.averageScore - b.stats.averageScore || a.stats.bestScore - b.stats.bestScore || b.stats.attempts - a.stats.attempts);
+  return ordered.length ? ordered[0].position : 0;
 }
 
-function nextAutomaticIndex() {
-  return completedCount() < LETTERS.length
-    ? (findNextIncompleteIndex(currentIndex) >= 0 ? findNextIncompleteIndex(currentIndex) : findNextIncompleteIndex(-1))
-    : weakestCharacterIndex();
+function nextAutomaticLessonPosition(afterCurrent = true) {
+  if (completedCount() >= TOTAL_LESSONS) return weakestLessonPosition();
+  // Automatic practice keeps its own cursor. Manually opening a character does not
+  // disturb the fixed first-pass order; after a manual चौदाखडी, resume where it paused.
+  const searchFrom = afterCurrent ? automaticCursorPosition : automaticCursorPosition - 1;
+  const next = findNextIncompleteLessonPosition(searchFrom);
+  return next >= 0 ? next : findNextIncompleteLessonPosition(-1);
 }
 
 function recordCurrentAttempt() {
@@ -762,16 +884,19 @@ function recordCurrentAttempt() {
     timerPausedAt = performance.now();
   }
   const letter = LETTERS[currentIndex];
-  const stats = statsFor(letter);
+  const aggregate = statsFor(letter);
+  const formStats = currentFormStats();
   const { smartScore } = currentScoreParts();
   const earnedScore = latestMetrics.accepted ? Math.round(smartScore * 10) / 10 : 0;
-  stats.attempts += 1;
-  stats.totalScore = Math.round((stats.totalScore + earnedScore) * 10) / 10;
-  stats.averageScore = stats.totalScore / stats.attempts;
-  stats.bestScore = Math.max(stats.bestScore, earnedScore);
-  stats.lastScore = earnedScore;
-  stats.lastAttemptAt = new Date().toISOString();
-  if (earnedScore > 0) stats.positiveAttempts += 1;
+  for (const stats of [formStats, aggregate]) {
+    stats.attempts += 1;
+    stats.totalScore = Math.round((stats.totalScore + earnedScore) * 10) / 10;
+    stats.averageScore = stats.totalScore / stats.attempts;
+    stats.bestScore = Math.max(stats.bestScore, earnedScore);
+    stats.lastScore = earnedScore;
+    stats.lastAttemptAt = new Date().toISOString();
+    if (earnedScore > 0) stats.positiveAttempts += 1;
+  }
   saveActiveProfile();
   updateProgress();
   renderGrid();
@@ -779,15 +904,28 @@ function recordCurrentAttempt() {
   const accepted = latestMetrics.accepted;
   if (accepted) {
     $('feedback-message').className = 'feedback-message success';
-    $('feedback-message').innerHTML = '<span class="feedback-icon">🏅</span><span>गुण जतन झाले! पुढचे अक्षर पाहूया.</span>';
+    $('feedback-message').innerHTML = '<span class="feedback-icon">🏅</span><span>गुण जतन झाले! पुढचे अक्षररूप पाहूया.</span>';
     $('feedback-score').textContent = `${formatOne(earnedScore)} / १०`;
   } else {
     $('feedback-message').className = 'feedback-message retry';
     $('feedback-message').innerHTML = '<span class="feedback-icon">💪</span><span>हा प्रयत्न जतन झाला; आकार पूर्ण जुळला नसल्याने ० गुण मिळाले. पुन्हा सराव करता येईल.</span>';
     $('feedback-score').textContent = '० / १०';
   }
-  const nextIndex = nextAutomaticIndex();
-  selectLetter(nextIndex);
+
+  if (manualSequenceActive && currentIndex === manualSequenceBaseIndex) {
+    const nextFormIndex = currentFormIndex + 1;
+    if (nextFormIndex < formsFor(letter).length) {
+      loadLesson(currentIndex, nextFormIndex);
+      return;
+    }
+    manualSequenceActive = false;
+    manualSequenceBaseIndex = -1;
+    const resumePosition = nextAutomaticLessonPosition(false);
+    selectAutomaticLesson(resumePosition < 0 ? 0 : resumePosition);
+    return;
+  }
+  const nextPosition = nextAutomaticLessonPosition(true);
+  selectAutomaticLesson(nextPosition < 0 ? 0 : nextPosition);
 }
 
 function openCertificate() {
@@ -826,7 +964,7 @@ function openCertificate() {
   const summary = $('certificate-summary');
   summary.innerHTML = '';
   const tiles = [
-    [toDevanagariNumber(completedCount()) + ' / ' + toDevanagariNumber(LETTERS.length), 'गुण मिळालेली अक्षरे'],
+    [toDevanagariNumber(completedCount()) + ' / ' + toDevanagariNumber(TOTAL_LESSONS), 'गुण मिळालेली रूपे'],
     [toDevanagariNumber(totalAttempts), 'एकूण प्रयत्न'],
     [formatOne(grandTotal), 'एकूण गुण'],
     [formatOne(avg), 'प्रति प्रयत्न सरासरी']
@@ -971,10 +1109,11 @@ drawCanvas.addEventListener('pointerup', endDraw);
 drawCanvas.addEventListener('pointercancel', endDraw);
 drawCanvas.addEventListener('lostpointercapture', endDraw);
 
-document.querySelectorAll('.category-tab').forEach((tab) => tab.addEventListener('click', () => setCategory(tab.dataset.category)));
+$('letter-picker-toggle').addEventListener('click', () => setLetterPicker(!letterPickerExpanded));
+$('letter-picker').addEventListener('click', (event) => { if (event.target === $('letter-picker')) setLetterPicker(false); });
 $('undo-button').addEventListener('click', undoLastStroke);
 $('clear-button').addEventListener('click', () => clearDrawing(true));
-$('prev-button').addEventListener('click', () => { if (currentIndex > 0) selectLetter(currentIndex - 1); });
+$('prev-button').addEventListener('click', selectPreviousLesson);
 $('next-button').addEventListener('click', recordCurrentAttempt);
 $('certificate-button').addEventListener('click', openCertificate);
 $('close-certificate-button').addEventListener('click', closeCertificate);

@@ -23,7 +23,7 @@
       </div>
       <div class="student-chip" id="student-chip" aria-live="polite">विद्यार्थी: —</div>
       <div class="header-progress">
-        <div class="progress-copy"><span id="progress-label">० / ५१ अक्षरे पूर्ण</span><span id="progress-percent">०%</span></div>
+        <div class="progress-copy"><span id="progress-label">० / ५१९ रूपे पूर्ण</span><span id="progress-percent">०%</span></div>
         <div class="progress-track" aria-label="अक्षरांचा सराव"><div class="progress-fill" id="progress-fill"></div></div>
       </div>
       <div class="header-actions">
@@ -41,15 +41,17 @@
           </div>
           <span class="tiny-star" aria-hidden="true">✦</span>
         </div>
-        <div class="category-tabs" role="tablist" aria-label="अक्षरांचे प्रकार">
-          <button class="category-tab active" data-category="swar" role="tab" aria-selected="true" type="button">स्वर <span>१५</span></button>
-          <button class="category-tab" data-category="vyanjan" role="tab" aria-selected="false" type="button">व्यंजने <span>३४</span></button>
-          <button class="category-tab" data-category="jodakshar" role="tab" aria-selected="false" type="button">जोडाक्षरे <span>२</span></button>
+        <div class="letter-picker-anchor">
+          <button class="letter-picker-toggle" id="letter-picker-toggle" type="button" aria-expanded="false" aria-controls="letter-picker">
+            <span id="letter-picker-toggle-label">मुळाक्षरे निवडा</span><span class="picker-toggle-count">५१</span><span class="picker-chevron" aria-hidden="true">⌄</span>
+          </button>
+          <div class="letter-picker" id="letter-picker" hidden>
+          <div class="letter-grid" id="letter-grid" aria-label="मुळाक्षरे — वर्णक्रमानुसार"></div>
+          <div class="library-legend">
+            <span><i class="legend-dot done"></i> चौदाखडी पूर्ण</span>
+            <span><i class="legend-dot pending"></i> सराव बाकी</span>
+          </div>
         </div>
-        <div class="letter-grid" id="letter-grid" aria-label="अक्षरांची यादी"></div>
-        <div class="library-legend">
-          <span><i class="legend-dot done"></i> गुण मिळाले</span>
-          <span><i class="legend-dot pending"></i> सराव बाकी</span>
         </div>
       </aside>
 
@@ -70,16 +72,6 @@
                 </div>
               </div>
 
-              <div class="live-metrics" aria-live="polite">
-                <div class="metric-chip timer-chip"><span class="metric-label">वेळ</span><strong id="timer-display">००:००</strong></div>
-                <div class="metric-chip score-chip"><span class="metric-label">स्मार्ट गुण</span><strong><span id="live-score">०.०</span><small> / १०</small></strong></div>
-              </div>
-              <div class="score-breakdown" aria-live="polite">
-                <div class="score-part"><span>आकार-जुळणी</span><strong id="match-score">०.० / ७</strong></div>
-                <div class="score-part"><span>वेळेचे गुण</span><strong id="time-score">३.० / ३</strong></div>
-                <div class="match-track"><div id="match-fill"></div></div>
-                <p id="score-hint">संपूर्ण अक्षर योग्य आकारात गिरवल्यावर गुण मिळतील.</p>
-              </div>
               <div class="total-points-banner" aria-live="polite">
                 <div class="total-points-label">
                   <span lang="mr">आतापर्यंत मिळवलेले एकूण गुण</span>
@@ -92,14 +84,26 @@
                 <div class="feedback-score" id="feedback-score"></div>
               </div>
               <div class="bottom-actions">
-                <button class="nav-button" id="prev-button" type="button">← मागील अक्षर</button>
-                <button class="next-button" id="next-button" type="button">पुढील अक्षर · गुण जतन करा →</button>
+                <button class="nav-button" id="prev-button" type="button">← मागील रूप</button>
+                <button class="next-button" id="next-button" type="button">पुढील रूप · गुण जतन करा →</button>
               </div>
             </aside>
 
             <div class="board-stage">
               <div class="board-topline">
                 <div class="board-instruction"><span class="instruction-dot"></span><span id="board-instruction">अक्षराच्या ठिपक्यांवरून अ गिरवा.</span></div>
+              </div>
+              <div class="board-score-row" aria-live="polite">
+                <div class="live-metrics">
+                  <div class="metric-chip timer-chip"><span class="metric-label">वेळ</span><strong id="timer-display">००:००</strong></div>
+                  <div class="metric-chip score-chip"><span class="metric-label">स्मार्ट गुण</span><strong><span id="live-score">०.०</span><small> / १०</small></strong></div>
+                </div>
+                <div class="score-breakdown">
+                  <div class="score-part"><span>आकार-जुळणी</span><strong id="match-score">०.० / ७</strong></div>
+                  <div class="score-part"><span>वेळेचे गुण</span><strong id="time-score">३.० / ३</strong></div>
+                  <div class="match-track"><div id="match-fill"></div></div>
+                  <p id="score-hint">आकार जुळल्यावर आकार-जुळणीचे किमान ६ गुण; अधिक अचूक गिरवणीसाठी आणखी १ गुण मिळू शकतो.</p>
+                </div>
               </div>
               <div class="canvas-wrap" id="canvas-wrap">
                 <canvas id="guide-canvas" width="900" height="560" aria-hidden="true"></canvas>
@@ -148,8 +152,8 @@
           <li><b>दांडी / तपशील:</b> मग सरळ रेघा, लहान खुणा आणि मात्रा लिहा.</li>
           <li><b>शिरोरेषा:</b> लागू असल्यास वरची आडवी रेघ शेवटी डावीकडून उजवीकडे काढा.</li>
         </ol>
-        <p>अक्षरे सुरुवातीला ठरलेल्या क्रमाने येतील. ‘पुढील अक्षर’ दाबल्यावर प्रयत्न व गुण जतन होतील. प्रत्येक अक्षराला सकारात्मक गुण मिळाल्यावर ते पूर्ण मानले जाईल. सर्व अक्षरे पूर्ण झाल्यावर कमी सरासरी गुण असलेली अक्षरे आधी सरावासाठी येतील. बाजूच्या अक्षरांवर टॅप करून कधीही अक्षर निवडता येईल.</p>
-        <p class="scoring-explainer">प्रत्येक मान्य झालेल्या गिरवण्याला <b>आकार-जुळणीसाठी ७</b> आणि <b>वेगासाठी ३</b> असे एकूण <b>१० पैकी गुण</b> मिळतात. ‘पुसा’ दाबल्यास रेषा पुसली जातात आणि वेळ पुन्हा सुरू होतो.</p>
+        <p>स्वरांचा एकेक सराव होईल. प्रत्येक व्यंजन निवडल्यावर त्याची चौदाखडी — अ, आ, इ, ई, उ, ऊ, ए, ॲ, ऐ, ओ, ऑ, औ, अं, अः — क्रमाने येईल. सुरुवातीला मुळाक्षरे व चौदाखडी ठरलेल्या क्रमाने शिकवली जातील; सर्व रूपांना सकारात्मक गुण मिळाल्यावर कमी सरासरी गुण असलेली रूपे आधी येतील. बाजूचे “मुळाक्षरे निवडा” उघडून एखादे अक्षर निवडल्यास त्याची संपूर्ण चौदाखडी पुन्हा क्रमाने करता येईल.</p>
+        <p class="scoring-explainer">प्रत्येक मान्य झालेल्या गिरवण्याला <b>आकार-जुळणीसाठी ६ ते ७</b> आणि <b>वेगासाठी ३</b> असे एकूण <b>१० पैकी गुण</b> मिळतात. आकार-जुळणीतील शेवटचा १ गुण अधिक अचूक गिरवणीसाठी हळूहळू वाढतो. ‘पुसा’ दाबल्यास रेषा पुसली जातात आणि वेळ पुन्हा सुरू होतो.</p>
       </section>
       <section class="student-picker">
         <h2>विद्यार्थी निवडा</h2>
@@ -164,6 +168,7 @@
         </div>
       </section>
       <p class="privacy-note">नावे, प्रयत्न आणि गुण फक्त या उपकरणाच्या ब्राउझरमध्ये साठवले जातात; ते कुठल्याही सर्व्हरवर पाठवले जात नाहीत.</p>
+      <p class="privacy-policy-link"><a href="privacy.html" target="_blank" rel="noopener noreferrer">गोपनीयता धोरण / Privacy Policy</a></p>
       <p class="font-privacy-note">Noto Sans Devanagari फॉन्ट Google Fonts CDN वरून लोड होतो. फॉन्ट मागवताना ब्राउझर Google शी जोडला जातो; या विनंतीसाठी Google ची <a href="https://fonts.google.com/faq" target="_blank" rel="noopener noreferrer">Google Fonts गोपनीयता माहिती</a> आणि <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a> लागू होतात.</p>
     </div>
   </div>
@@ -191,7 +196,7 @@
               <tbody id="certificate-rows"></tbody>
             </table>
           </div>
-          <p class="certificate-footer">सरावाने अक्षर सुंदर होते! • एकूण अभ्यास अक्षरे: ५१</p>
+          <p class="certificate-footer">सरावाने अक्षर सुंदर होते! • मुळाक्षरे: ५१ • सराव रूपे: ५१९</p>
         </div>
       </div>
     </div>
