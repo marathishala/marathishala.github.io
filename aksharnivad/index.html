@@ -1,0 +1,1520 @@
+<!doctype html>
+<html lang="mr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fff4e4">
+  <title>अक्षरांचा खेळ — मराठी अक्षर ओळखा</title>
+
+  <!-- Noto Sans Devanagari is served by Google Fonts. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- Phaser 3 is loaded from the jsDelivr CDN. The version is pinned for reproducible play. -->
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
+
+  <style>
+    :root {
+      --cream: #fff4e4;
+      --paper: #fffdf8;
+      --paper-deep: #ffecd7;
+      --ink: #34251d;
+      --ink-soft: #624b3d;
+      --orange: #a94720;
+      --orange-deep: #843313;
+      --orange-soft: #f5c99f;
+      --teal: #205d55;
+      --teal-soft: #dcece5;
+      --line: #dfc7ae;
+      --shadow: 0 10px 28px rgba(90, 50, 24, 0.09);
+      --arena-height: clamp(560px, 70vh, 820px); /* Desktop game-path height; increase these values for a longer projectile flight. */
+      --content-width: 1080px; /* Maximum page width. */
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-width: 300px;
+      background:
+        radial-gradient(circle at 8% 2%, rgba(245, 201, 159, .35), transparent 25rem),
+        linear-gradient(180deg, #fff8ee 0%, var(--cream) 100%);
+      color: var(--ink);
+      font-family: "Noto Sans Devanagari", sans-serif;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible {
+      outline: 3px solid #176a9b;
+      outline-offset: 3px;
+    }
+    a { color: var(--teal); }
+    .page { width: min(calc(100% - 28px), var(--content-width)); margin: 0 auto; padding: 18px 0 36px; }
+     .site-header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(165px, .9fr) auto; align-items: center; gap: 14px; margin-bottom: 14px; } /* Keep game title, credits and student chip on one horizontal line. */
+    .credits { margin: 0; color: var(--ink-soft); font-size: 9px; line-height: 1.45; text-align: center; letter-spacing: .1px; } /* Muted cocoa text keeps credits readable without competing with the title. */
+    .brand { min-width: 0; }
+    .brand h1 { margin: 0; color: var(--orange-deep); font-size: clamp(1.45rem, 3.5vw, 2rem); line-height: 1.2; font-weight: 900; }
+    .brand p { margin: 4px 0 0; color: var(--ink-soft); font-size: .96rem; }
+    .player-chip { display: flex; flex-direction: column; align-items: flex-end; max-width: 48%; padding: 8px 14px; border: 1px solid var(--line); border-radius: 16px; background: rgba(255,253,248,.85); box-shadow: 0 4px 14px rgba(90,50,24,.06); }
+    .player-chip span { color: var(--ink-soft); font-size: .78rem; }
+    .player-chip strong { color: var(--orange-deep); font-size: clamp(1.05rem, 2.8vw, 1.5rem); font-weight: 900; overflow-wrap: anywhere; }
+    .panel { padding: clamp(18px, 4vw, 30px); border: 1px solid var(--line); border-radius: 24px; background: rgba(255,253,248,.94); box-shadow: var(--shadow); }
+    .panel h2 { margin: 0 0 8px; color: var(--orange-deep); font-size: 1.45rem; }
+    .intro-copy { margin: 0 0 22px; color: var(--ink-soft); line-height: 1.7; }
+    .game-rules { margin: -7px 0 22px; padding: 13px 16px; border: 1px solid #e6c39f; border-left: 5px solid #a94720; border-radius: 14px; background: #fff3e5; color: #533526; line-height: 1.65; } /* Warm, high-contrast rule panel shown before students begin. */
+    .game-rules strong { color: #843313; }
+    .game-rules-example { display: inline-block; margin: 3px 0; padding: 2px 8px; border-radius: 8px; background: #ffead5; color: #843313; font-weight: 900; }
+    .profile-columns { display: grid; grid-template-columns: 1.1fr .9fr; gap: 24px; }
+    .profile-list { display: grid; gap: 10px; }
+    .profile-option {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 13px 15px;
+      border: 1px solid var(--line); border-radius: 15px; background: #fff9f0; color: var(--ink); text-align: left;
+      transition: border-color .15s ease, transform .15s ease, background .15s ease;
+    }
+    .profile-option:hover { transform: translateY(-1px); border-color: var(--orange); background: #fff0df; }
+    .profile-option strong { display: block; font-size: 1.08rem; }
+    .profile-option small { display: block; margin-top: 3px; color: var(--ink-soft); }
+    .profile-arrow { color: var(--orange); font-size: 1.35rem; font-weight: 900; }
+    .empty-note { padding: 14px; border: 1px dashed var(--line); border-radius: 14px; color: var(--ink-soft); }
+    .new-profile { padding: 18px; border-radius: 18px; background: #fff4e8; border: 1px solid #efd6bb; }
+    .new-profile h3 { margin: 0 0 12px; color: var(--ink); font-size: 1.12rem; }
+    .new-profile label { display: block; margin-bottom: 7px; color: var(--ink-soft); font-weight: 700; }
+    .new-profile input { width: 100%; min-height: 48px; padding: 10px 13px; border: 1px solid #c9ab8e; border-radius: 12px; background: #fffefa; color: var(--ink); }
+    .primary-btn, .secondary-btn, .quiet-btn {
+      min-height: 45px; padding: 10px 16px; border-radius: 13px; font-weight: 800; border: 2px solid transparent;
+    }
+    .primary-btn { background: var(--orange); color: #fff; }
+    .primary-btn:hover { background: var(--orange-deep); }
+    .secondary-btn { background: var(--teal); color: #fff; }
+    .secondary-btn:hover { background: #16483f; }
+    .quiet-btn { border-color: var(--line); background: #fffaf3; color: var(--ink); }
+    .quiet-btn:hover { border-color: var(--orange); background: #fff0df; }
+    .new-profile .primary-btn { width: 100%; margin-top: 12px; }
+    .tiny-note { margin: 12px 0 0; color: var(--ink-soft); font-size: .86rem; line-height: 1.6; }
+
+    .hud { display: grid; grid-template-columns: minmax(190px, 1fr) minmax(270px, 1.35fr) minmax(150px, .8fr); gap: 12px; align-items: stretch; margin: 0 0 13px; }
+    .hud-card { display: flex; align-items: center; gap: 10px; min-height: 76px; padding: 12px 15px; border: 1px solid var(--line); border-radius: 17px; background: rgba(255,253,248,.94); box-shadow: 0 4px 15px rgba(90,50,24,.05); }
+    .timer-card { justify-content: space-between; }
+    .timer-label { display: block; color: var(--ink-soft); font-size: .8rem; font-weight: 700; }
+    .timer-value { display: block; color: var(--orange-deep); font-variant-numeric: tabular-nums; font-size: clamp(1.3rem, 3vw, 1.8rem); line-height: 1.3; font-weight: 900; }
+    .audio-btn { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 44px; width: 44px; height: 44px; border: 2px solid #c47a50; border-radius: 14px; background: #fff0df; color: var(--orange-deep); font-size: 1.25rem; }
+    .audio-btn:hover { background: var(--orange-soft); }
+    .score-card { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; text-align: center; }
+    .score-item + .score-item { border-left: 1px solid var(--line); }
+    .score-item span { display: block; color: var(--ink-soft); font-size: .79rem; font-weight: 700; }
+    .score-item strong { display: block; margin-top: 2px; color: var(--teal); font-size: clamp(1.25rem, 3.3vw, 1.7rem); font-weight: 900; font-variant-numeric: tabular-nums; }
+    .round-card { flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; }
+    .round-card strong { color: var(--orange-deep); font-size: 1.02rem; }
+    .round-card small { color: var(--ink-soft); }
+    .progress-track { width: 100%; height: 7px; margin-top: 2px; overflow: hidden; border-radius: 99px; background: #f0dfcd; }
+    .progress-fill { width: 0; height: 100%; border-radius: inherit; background: var(--teal); transition: width .2s ease; }
+
+    .arena-shell { position: relative; overflow: hidden; border: 2px solid #dcb894; border-radius: 23px; background: linear-gradient(145deg, #fffaf2, #f8e6d1); box-shadow: inset 0 0 0 5px rgba(255,255,255,.55), var(--shadow); }
+    #game-canvas { position: relative; z-index: 4; width: 100%; height: var(--arena-height); touch-action: none; user-select: none; pointer-events: auto; } /* Interactive Phaser surface: mouse movement and touch-drag steer the selected answer-ball. */
+    #game-canvas canvas { display: block; width: 100%; height: 100%; border-radius: 20px; pointer-events: auto; touch-action: none; } /* Phaser receives pointer input across the open playfield. */
+    .choice-overlay {
+      position: absolute; z-index: 5; left: 12px; right: 12px; bottom: 10px; height: 116px; /* Fixed footer strip stays above the canvas so all four answer circles remain clickable. */
+      padding: 7px 12px 8px; border: 1px solid #d8b28e; border-radius: 18px;
+      background: rgba(255,249,240,.97); box-shadow: 0 4px 14px rgba(90,50,24,.12);
+    }
+    .choice-overlay h2 { margin: 0 0 3px; text-align: center; color: var(--orange-deep); font-size: .9rem; line-height: 1.25; }
+    .choice-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; max-width: 520px; margin: 0 auto; }
+    .choice-option { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; }
+    .choice-card {
+      display: grid; place-items: center; width: 62px; height: 62px; min-height: 0; padding: 0;
+      border: 3px solid #d9bda2; border-radius: 50%; background: radial-gradient(circle at 32% 26%, #fffefa, #f8dfc5 74%); color: var(--orange-deep);
+      box-shadow: inset 0 -4px 0 rgba(150,83,42,.08), 0 3px 6px rgba(90,50,24,.10);
+      transition: transform .12s ease, border-color .12s ease, background .12s ease, box-shadow .12s ease;
+      touch-action: manipulation;
+    }
+    .choice-card:hover { transform: translateY(-2px); border-color: var(--orange); }
+    .choice-card[aria-pressed="true"] { border: 4px solid var(--orange-deep); background: radial-gradient(circle at 32% 24%, #ffdcb8, #eaa36b 78%); color: #392116; box-shadow: 0 0 0 4px rgba(169,71,32,.20), inset 0 -4px 0 rgba(120,54,23,.12), 0 5px 13px rgba(120,54,23,.18); transform: scale(1.04); }
+    .choice-char { font-size: 2rem; font-weight: 900; line-height: 1; }
+    .choice-latin { color: #684a38; font-family: system-ui, sans-serif; font-size: .68rem; font-weight: 800; letter-spacing: .02em; line-height: 1.1; }
+    .choice-card:focus-visible { outline: 3px solid #176a9b; outline-offset: 3px; }
+    .arena-caption { display: flex; justify-content: space-between; gap: 12px; padding: 9px 14px 11px; border-top: 1px solid rgba(185,126,78,.25); color: var(--ink-soft); font-size: .86rem; }
+    .arena-caption strong { color: var(--orange-deep); }
+    .selection-area { margin-top: 12px; padding: 13px 18px; border: 1px solid var(--line); border-radius: 20px; background: rgba(255,253,248,.94); }
+    .control-hint { margin: 13px 0 0; text-align: center; color: var(--ink-soft); font-size: .9rem; line-height: 1.6; }
+    .game-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 13px; }
+    .game-actions .action-left { display: flex; flex-wrap: wrap; gap: 9px; }
+    .message-line { min-height: 28px; margin: 10px 0 0; text-align: center; color: var(--teal); font-weight: 800; }
+    .message-line.bad { color: #9c2d1f; }
+
+    .site-footer { margin-top: 22px; padding: 15px 3px 0; border-top: 1px solid rgba(153,101,63,.24); color: var(--ink-soft); font-size: .88rem; line-height: 1.65; }
+    .site-footer p { margin: 5px 0; }
+    .privacy-link { display: inline-block; margin-top: 4px; font-weight: 800; }
+    details.privacy { margin-top: 14px; padding: 13px 15px; border: 1px solid var(--line); border-radius: 15px; background: rgba(255,253,248,.76); }
+    details.privacy summary { cursor: pointer; color: var(--orange-deep); font-weight: 800; }
+    .privacy-content { max-width: 850px; padding: 12px 2px 2px; color: var(--ink-soft); font-family: system-ui, "Noto Sans Devanagari", sans-serif; font-size: .91rem; line-height: 1.65; }
+    .privacy-content h3 { margin: 16px 0 5px; color: var(--ink); font-size: 1rem; }
+    .privacy-content p { margin: 5px 0 9px; }
+
+    .modal { position: fixed; z-index: 20; inset: 0; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(48,31,20,.62); }
+    .modal-card { width: min(100%, 520px); padding: 26px; border: 2px solid #e6c4a4; border-radius: 24px; background: var(--paper); box-shadow: 0 24px 80px rgba(0,0,0,.24); text-align: center; }
+    .modal-card .medal { font-size: 2.5rem; }
+    .modal-card h2 { margin: 8px 0; color: var(--orange-deep); font-size: 1.6rem; }
+    .modal-card p { color: var(--ink-soft); line-height: 1.7; }
+    .modal-grade { margin: 15px auto; padding: 12px; border-radius: 15px; background: var(--teal-soft); color: var(--teal); font-size: 1.35rem; font-weight: 900; }
+    .modal-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 9px; margin-top: 18px; }
+
+    .certificate-overlay { position: fixed; z-index: 30; inset: 0; display: flex; align-items: center; justify-content: center; overflow: auto; padding: 18px; background: rgba(48,31,20,.72); }
+    .certificate-wrap { width: min(100%, 850px); }
+    #certificate-print {
+      position: relative; overflow: hidden; padding: clamp(22px, 5vw, 52px); border: 8px double #b66a3b; border-radius: 15px;
+      background: #fffaf1; color: #38281f; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.22);
+    }
+    #certificate-print::before, #certificate-print::after { position: absolute; width: 110px; height: 110px; border: 2px solid rgba(182,106,59,.28); border-radius: 50%; content: ""; }
+    #certificate-print::before { top: -62px; left: -62px; }
+    #certificate-print::after { right: -62px; bottom: -62px; }
+    .certificate-kicker { color: var(--orange); font-size: .96rem; font-weight: 900; letter-spacing: .08em; }
+    .certificate-title { margin: 10px 0 3px; color: #793b1d; font-size: clamp(1.7rem, 5vw, 2.8rem); font-weight: 900; }
+    .certificate-subtitle { margin: 0 0 22px; color: var(--ink-soft); }
+    .certificate-name { margin: 12px 0; color: #244f49; font-size: clamp(1.8rem, 6vw, 3.2rem); font-weight: 900; overflow-wrap: anywhere; }
+    .certificate-body { max-width: 640px; margin: 0 auto; font-size: 1.04rem; line-height: 1.9; }
+    .certificate-grade { display: inline-block; margin: 17px 0; padding: 9px 25px; border: 2px solid #c78c42; border-radius: 999px; background: #ffedc8; color: #713e19; font-size: 1.35rem; font-weight: 900; }
+    .certificate-stats { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin: 14px 0 20px; }
+    .certificate-stat { min-width: 130px; padding: 10px 14px; border: 1px solid #e2c7a6; border-radius: 12px; background: #fff4e3; }
+    .certificate-stat span { display: block; color: var(--ink-soft); font-size: .82rem; }
+    .certificate-stat strong { display: block; color: var(--orange-deep); font-size: 1.2rem; }
+    .certificate-date { margin-top: 17px; color: var(--ink-soft); font-size: .9rem; }
+    .certificate-signature { display: flex; justify-content: space-between; gap: 22px; margin-top: 31px; color: var(--ink-soft); font-size: .85rem; }
+    .certificate-signature span { min-width: 150px; padding-top: 8px; border-top: 1px solid #b99a7c; }
+    .certificate-words-title { margin: 12px 0 6px; color: #793b1d; font-size: .95rem; }
+    .certificate-word-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 16px; max-width: 700px; margin: 0 auto; text-align: left; }
+    .certificate-word-row { display: flex; justify-content: space-between; gap: 8px; padding: 3px 7px; border-bottom: 1px solid #ead8c3; font-size: .78rem; line-height: 1.25; }
+    .certificate-word-row strong { color: #843313; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .certificate-word-meta { font-size: .72rem; } /* Shows the points and number of launched attempts for each word. */
+    .certificate-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    .hidden { display: none !important; }
+
+    @media (max-width: 760px) {
+      :root { --arena-height: clamp(380px, 80vh, 900px); } /* Mobile game path uses about 80% of the visible screen height. */
+      .site-header { grid-template-columns: minmax(0, 1fr) minmax(105px, .9fr) auto; gap: 8px; }
+      .credits { font-size: 8px; }
+      .profile-columns { grid-template-columns: 1fr; }
+      .hud { grid-template-columns: 1fr 1fr; }
+      .score-card { grid-column: 1 / -1; grid-row: 2; }
+      .round-card { grid-column: 2; grid-row: 1; }
+      .timer-card { grid-column: 1; grid-row: 1; }
+    }
+    @media (max-width: 460px) {
+      .page { width: min(calc(100% - 18px), var(--content-width)); padding-top: 10px; }
+      .site-header { grid-template-columns: minmax(0, 1fr) minmax(88px, .95fr) auto; gap: 5px; }
+      .brand h1 { font-size: 1.18rem; }
+      .brand p { display: none; }
+      .credits { font-size: 7px; line-height: 1.35; letter-spacing: 0; }
+      .player-chip { max-width: 100%; padding: 5px 7px; }
+      .player-chip span { font-size: .66rem; }
+      .player-chip strong { font-size: .94rem; }
+      .hud-card { min-height: 68px; padding: 9px 10px; }
+      .choice-overlay { left: 6px; right: 6px; bottom: 7px; height: 110px; padding: 6px 5px 7px; border-radius: 15px; }
+      .choice-overlay h2 { margin-bottom: 3px; font-size: .82rem; }
+      .choice-row { gap: 3px; }
+      .choice-card { width: clamp(50px, 14vw, 60px); height: clamp(50px, 14vw, 60px); border-width: 2px; }
+      .choice-card[aria-pressed="true"] { border-width: 3px; }
+      .choice-char { font-size: clamp(1.65rem, 8vw, 2rem); }
+      .choice-latin { font-size: .62rem; }
+      .selection-area { padding: 13px 10px; }
+      .arena-caption { font-size: .77rem; }
+      .game-actions { justify-content: center; }
+      .game-actions .action-left { justify-content: center; width: 100%; }
+      .game-actions > .quiet-btn { width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
+    @media print {
+      @page { size: A4 landscape; margin: 12mm; }
+      body { background: white !important; }
+      body * { visibility: hidden !important; }
+      #certificate-overlay { display: block !important; position: static !important; overflow: visible !important; padding: 0 !important; background: white !important; }
+      #certificate-overlay, #certificate-overlay * { visibility: visible !important; }
+      #certificate-print { display: block !important; position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; min-height: 175mm; border-radius: 0 !important; box-shadow: none !important; }
+      .certificate-word-row { font-size: 8pt; padding: 2px 5px; }
+      .certificate-words-title { margin-top: 8px; }
+      .certificate-actions { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="site-header">
+      <div class="brand">
+        <h1>अक्षरांचा खेळ</h1>
+        <p>शब्दाला सुरुवातीचं योग्य अक्षर लावून पोहोचा!</p>
+      </div>
+      <div class="credits">
+        Design by Sagar Kale · Implementation by ChatGPT (OpenAI, 2026)
+        <br>
+        &copy; 2026 Marathi Shala Austria
+      </div>
+      <div class="player-chip hidden" id="player-chip">
+        <span>खेळाडू</span>
+        <strong id="player-name"></strong>
+      </div>
+    </header>
+
+    <main>
+      <section class="panel" id="profile-view" aria-labelledby="welcome-title">
+        <h2 id="welcome-title">नमस्कार! आधी तुमचं नाव निवडा.</h2>
+        <p class="intro-copy">तुमची गुणसंख्या आणि प्रगती या ब्राउझरमध्ये जतन होईल. आधी खेळलेले विद्यार्थी खाली दिसतील; किंवा नवीन नाव तयार करा. सुरुवात करण्यापूर्वी <a href="#privacy-policy">गोपनीयता धोरण वाचा</a>.</p>
+        <div class="game-rules" role="note" aria-label="खेळाचे नियम">
+          <strong>खेळाचे नियम</strong><br>
+          प्रत्येक फेरीत शब्दाचे पहिले व्यंजन च, छ, ज किंवा झ यांपैकी दुसऱ्या गटाने यादृच्छिकपणे बदललेले असेल. त्या व्यंजनाची चौदाखडीतील मात्रा तशीच राहते; शब्दातील बाकीची सर्व अक्षरे बदलत नाहीत. रंगीत पहिले अक्षर हे बदललेले अक्षर आहे.
+          <div class="game-rules-example">उदा. चाकू → झाकू</div><br>
+          खालील चार गोल नेहमी दिसतील. मूळ शब्दाचे पहिले अक्षर ओळखून योग्य गोल निवडा; त्यातून उत्तराचा गोळा खेळाच्या जागेत दिसेल आणि तुमच्या नियंत्रणाची वाट पाहील. मग डेस्कटॉपवर माऊस हलवा किंवा मोबाइलवर खेळाच्या जागेत बोट फिरवा: गोळ्यापासून पॉइंटर जितका दूर, तितका त्याला जास्त जोर मिळेल. गोळ्याला हलत्या शब्दावर नेऊन भिडवा. निवड रद्द करण्यासाठी तोच गोल पुन्हा टॅप करा. चुकीचा पर्याय लागल्यास त्याच शब्दासाठी पुन्हा प्रयत्न करा.
+        </div>
+        <div class="profile-columns">
+          <div>
+            <h3>जतन केलेले विद्यार्थी</h3>
+            <div class="profile-list" id="profile-list"></div>
+          </div>
+          <form class="new-profile" id="new-profile-form">
+            <h3>नवीन विद्यार्थी</h3>
+            <label for="new-name">विद्यार्थ्याचं नाव</label>
+            <input id="new-name" name="studentName" maxlength="32" autocomplete="name" placeholder="उदा. अनया" required>
+            <button type="submit" class="primary-btn">नवीन खेळ सुरू करा</button>
+            <p class="tiny-note">एकाच नावाने पुन्हा विद्यार्थी तयार करण्याऐवजी आधीपासून असलेलं नाव निवडा, म्हणजे जुनी प्रगती कायम राहील.</p>
+          </form>
+        </div>
+      </section>
+
+      <section id="game-view" class="hidden" aria-label="मराठी अक्षरांचा खेळ">
+        <div class="hud">
+          <div class="hud-card timer-card">
+            <div>
+              <span class="timer-label">या शब्दासाठी वेळ</span>
+              <strong class="timer-value" id="timer-value">००:००</strong>
+            </div>
+            <button class="audio-btn" id="replay-audio" type="button" aria-label="शब्दाचा आवाज पुन्हा ऐका" title="शब्द पुन्हा ऐका">♫</button>
+          </div>
+          <div class="hud-card score-card" aria-live="polite">
+            <div class="score-item"><span>सध्याचे गुण</span><strong id="current-score">०</strong></div>
+            <div class="score-item"><span>सर्वाधिक गुण</span><strong id="best-score">०</strong></div>
+          </div>
+          <div class="hud-card round-card">
+            <strong id="level-label">मालिका १</strong>
+            <small id="round-label">शब्द १ / ३१</small>
+            <div class="progress-track" role="progressbar" aria-label="मालिकेतील प्रगती" aria-valuemin="0" aria-valuemax="31" aria-valuenow="0" id="round-progress"><div class="progress-fill" id="round-progress-fill"></div></div>
+          </div>
+        </div>
+
+        <div class="arena-shell">
+          <div id="game-canvas" aria-label="माऊस किंवा बोट हलवून निवडलेला उत्तराचा गोळा हलत्या शब्दापर्यंत नियंत्रित करा"></div>
+          <section class="choice-overlay" aria-labelledby="choice-title">
+            <h2 id="choice-title">मूळ पहिले अक्षर निवडा</h2>
+            <div class="choice-row" role="group" aria-label="चार मराठी उत्तर-गोल">
+              <div class="choice-option"><button class="choice-card" type="button" data-char="च" aria-pressed="false" aria-label="च, cha निवडा"><span class="choice-char">च</span></button><span class="choice-latin">cha</span></div>
+              <div class="choice-option"><button class="choice-card" type="button" data-char="छ" aria-pressed="false" aria-label="छ, chha निवडा"><span class="choice-char">छ</span></button><span class="choice-latin">chha</span></div>
+              <div class="choice-option"><button class="choice-card" type="button" data-char="ज" aria-pressed="false" aria-label="ज, ja निवडा"><span class="choice-char">ज</span></button><span class="choice-latin">ja</span></div>
+              <div class="choice-option"><button class="choice-card" type="button" data-char="झ" aria-pressed="false" aria-label="झ, jha निवडा"><span class="choice-char">झ</span></button><span class="choice-latin">jha</span></div>
+            </div>
+          </section>
+        </div>
+        <div class="arena-caption">
+          <span><strong>कसं खेळायचं?</strong> योग्य गोल निवडा, मग माऊस / बोट हलवून उत्तराचा गोळा शब्दापर्यंत न्या. पॉइंटर जितका दूर, तितका अधिक जोर.</span>
+          <span id="speed-caption">वेग: हळू</span>
+        </div>
+
+        <section class="selection-area" aria-label="खेळाची मदत आणि नियंत्रणे">
+          <p class="control-hint">चारही गोल कायम दिसतात. गोल निवडल्यानंतर त्याचं अक्षर ठळक होतं. खेळाच्या जागेत माऊस हलवा किंवा बोट फिरवा; गोळा पॉइंटरच्या दिशेने नियंत्रित वेगाने सरकेल. निवड रद्द करण्यासाठी तोच गोल पुन्हा टॅप करा.</p>
+          <p class="message-line" id="message-line" aria-live="polite"></p>
+          <div class="game-actions">
+            <div class="action-left">
+              <button class="quiet-btn" id="certificate-open" type="button">प्रमाणपत्र</button>
+              <button class="quiet-btn" id="switch-player" type="button">खेळाडू बदला</button>
+            </div>
+            <button class="quiet-btn" id="restart-series" type="button" title="चालू मालिकेची प्रगती रीसेट करा">ही मालिका पुन्हा सुरू करा</button>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>हा खेळ विद्यार्थ्यांना <strong>च, छ, ज, झ</strong> या अक्षरांमधला फरक ओळखायला मदत करतो.</p>
+      <p>गोपनीयता, स्थानिक साठवण आणि वापरल्या जाणाऱ्या सेवांची माहिती वाचा: <a class="privacy-link" href="#privacy-policy">गोपनीयता धोरण</a>.</p>
+      <details class="privacy" id="privacy-policy">
+        <summary>गोपनीयता धोरण आणि तांत्रिक माहिती</summary>
+        <div class="privacy-content">
+          <h3>विद्यार्थ्यांची नावे आणि शिकण्याची माहिती</h3>
+          <p>विद्यार्थ्यांची नावे, गुण, सर्वोच्च गुण, प्रत्येक शब्दावरील प्रयत्नसंख्या, पूर्ण केलेल्या फेऱ्या, मालिकेतील प्रगती आणि प्रमाणपत्राची माहिती या ब्राउझरमध्ये, याच उपकरणावर स्थानिकरीत्या साठवली जाते. ही माहिती आमच्या अॅप्लिकेशन सर्व्हरवर पाठवली, अपलोड केली किंवा साठवली जात नाही. या वेबसाइटला अॅप्लिकेशन सर्व्हर किंवा वापरकर्ता खाते प्रणाली नाही.</p>
+          <p>ब्राउझर किंवा साइटचा डेटा हटवल्यास जतन केलेली माहिती नष्ट होऊ शकते. विद्यार्थी प्रोफाइल याच ब्राउझर आणि उपकरणापुरते मर्यादित असतात; ती दुसऱ्या उपकरणावर आपोआप जात नाहीत. या ब्राउझर प्रोफाइलचा वापर करू शकणारी व्यक्ती जतन केलेली नावे आणि गुण पाहू शकते, म्हणून योग्य उपकरण आणि ब्राउझर प्रोफाइल वापरा.</p>
+
+          <h3>होस्टिंग आणि तांत्रिक माहिती</h3>
+          <p>ही वेबसाइट GitHub Pages वर होस्ट केली जाऊ शकते. सुरक्षितता आणि कायदेशीर अनुपालनासाठी GitHub अभ्यागतांची काही तांत्रिक माहिती, जसे IP पत्ता, गोळा करू शकते. अधिक माहितीसाठी <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages#data-collection" target="_blank" rel="noopener noreferrer">About GitHub Pages</a> आणि <a href="https://github.com/site-policy/privacy-policies/github-privacy-statement" target="_blank" rel="noopener noreferrer">GitHub Privacy Statement</a> वाचा.</p>
+
+          <h3>वैयक्तिक माहितीचे संकलन नाही</h3>
+          <p>हा स्थिर वेबसाइट गेम आहे. गेम स्वतः अभ्यागतांची वैयक्तिक माहिती गोळा करत नाही. विद्यार्थ्यांची नावे, गुण आणि प्रगती फक्त या उपकरणावरील ब्राउझरमध्येच राहतात; ती आम्हाला मिळत नाहीत आणि अॅप्लिकेशन सर्व्हरवर साठवली जात नाहीत.</p>
+
+          <h3>तृतीय-पक्ष फॉन्ट आणि गेम लायब्ररी</h3>
+          <p>अक्षरांसाठी Noto Sans Devanagari फॉन्ट Google Fonts CDN वरून लोड केला जातो. फॉन्ट मागवताना Google ला तो पुरवण्यासाठी आवश्यक तांत्रिक माहिती मिळते. अधिक माहितीसाठी <a href="https://fonts.google.com/faq" target="_blank" rel="noopener noreferrer">Google Fonts FAQ</a> आणि <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a> वाचा.</p>
+          <p>गेमसाठी Phaser JavaScript लायब्ररी jsDelivr CDN वरून लोड केली जाते. ही फाइल मागवताना CDN प्रदात्याला वितरणासाठी आवश्यक तांत्रिक विनंती-माहिती मिळू शकते. अधिक माहितीसाठी <a href="https://www.jsdelivr.com/terms/privacy-policy" target="_blank" rel="noopener noreferrer">jsDelivr Privacy Policy</a> पहा.</p>
+
+          <h3>ऑडिओ फाइल्स</h3>
+          <p>ऐच्छिक शब्द-ऑडिओ फाइल्स वेबसाइटच्या <code>audio/</code> फोल्डरमधून लोड होतात. संबंधित फाइल उपलब्ध नसल्यास गेम कोणताही त्रुटी संदेश न दाखवता पुढे चालू राहतो.</p>
+
+          <h3>प्रश्न</h3>
+          <p>या डेमोमध्ये सर्व्हर-साइड संपर्क फॉर्म नाही. होस्टिंग किंवा CDN प्रदात्यांच्या डेटा पद्धतींबद्दल प्रश्न असल्यास वरील संबंधित गोपनीयता दुवे पहा.</p>
+        </div>
+      </details>
+    </footer>
+  </div>
+
+  <div class="modal hidden" id="series-modal" role="dialog" aria-modal="true" aria-labelledby="series-modal-title">
+    <div class="modal-card">
+      <div class="medal" aria-hidden="true">🏅</div>
+      <h2 id="series-modal-title">मालिका पूर्ण!</h2>
+      <p id="series-modal-copy"></p>
+      <div class="modal-grade" id="series-modal-grade"></div>
+      <div class="modal-actions">
+        <button class="secondary-btn" id="continue-series" type="button">पुढील मालिका सुरू करा</button>
+        <button class="quiet-btn" id="series-certificate" type="button">प्रमाणपत्र पहा</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="certificate-overlay hidden" id="certificate-overlay" role="dialog" aria-modal="true" aria-label="विद्यार्थ्याचे प्रमाणपत्र">
+    <div class="certificate-wrap">
+      <div id="certificate-print">
+        <div class="certificate-kicker">मराठी अक्षर ओळख • शिकण्याचा गौरव</div>
+        <h2 class="certificate-title">प्रमाणपत्र</h2>
+        <p class="certificate-subtitle">अक्षरांचा खेळ — मराठी शिकण्याची सफर</p>
+        <p>हे प्रमाणपत्र सन्मानपूर्वक प्रदान करण्यात येत आहे</p>
+        <div class="certificate-name" id="certificate-student-name">विद्यार्थी</div>
+        <p class="certificate-body" id="certificate-description">यांनी मराठी अक्षर ओळखीची मालिका यशस्वीरीत्या पूर्ण केली आहे.</p>
+        <div class="certificate-grade" id="certificate-grade">उत्कृष्ट</div>
+        <div class="certificate-stats">
+          <div class="certificate-stat"><span>मालिका</span><strong id="certificate-level">१</strong></div>
+          <div class="certificate-stat"><span>मिळवलेले गुण</span><strong id="certificate-score">०</strong></div>
+          <div class="certificate-stat"><span>पूर्ण शब्द</span><strong id="certificate-completed">० / ३१</strong></div>
+          <div class="certificate-stat"><span>कामगिरी</span><strong id="certificate-percent">०%</strong></div>
+        </div>
+        <h3 class="certificate-words-title">शब्दनिहाय गुण आणि प्रयत्नांची संख्या</h3>
+        <div class="certificate-word-list" id="certificate-word-list" aria-label="प्रत्येक शब्दाचे गुण"></div>
+        <div class="certificate-date" id="certificate-date"></div>
+        <div class="certificate-signature"><span>शिक्षक / मार्गदर्शक</span><span>विद्यार्थ्याची सही</span></div>
+      </div>
+      <div class="certificate-actions">
+        <button class="primary-btn" id="print-certificate" type="button">PDF जतन करा / प्रमाणपत्र छापा</button>
+        <button class="quiet-btn" id="close-certificate" type="button">बंद करा</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    "use strict";
+
+    // ---------------------------------------------------------------------------
+    // EDITABLE GAME SETTINGS
+    // All gameplay tuning values are collected here. Distances are CSS pixels,
+    // speeds are pixels per second, times are seconds or milliseconds as labeled.
+    // ---------------------------------------------------------------------------
+    const CONFIG = {
+      storageKey: "marathi-letter-arcade-profiles-v1", // Browser-local profile storage key; change only to deliberately start a separate saved-data set.
+      audioDirectory: "audio/", // Folder beside index.html containing optional MP3 word recordings.
+      audioReplayIntervalMs: 5000, // Automatically replay the current word every 5 seconds; edit to change the reminder interval.
+      wordSpeed: 94, // Initial left/right word speed in Phaser pixels per second; raised from the previous build.
+      speedIncreasePerLevel: 0.14, // Fraction added to word speed with every new series.
+      maxSpeedMultiplier: 2.4, // Upper cap for the word-speed multiplier so later series remain playable.
+      wordFontSizeDesktop: 38, // Moving-word font size on wider screens, in Phaser pixels.
+      wordFontSizeMobile: 31, // Moving-word font size on narrow screens, in Phaser pixels.
+      targetY: 86, // Vertical centre of the moving word, measured from the top of the playfield in pixels.
+      targetPaddingX: 8, // Horizontal padding between the moving word and its target outline; smaller means a tighter hit area.
+      targetPaddingY: 4, // Vertical padding between the moving word and its target outline; smaller means a tighter hit area.
+      targetSideMargin: 20, // Minimum breathing room between the target and the left/right playfield edges, in pixels.
+      targetMinHalfWidth: 42, // Minimum half-width of the target outline, in pixels.
+      targetCornerRadius: 12, // Rounded target-card corner radius, in pixels.
+      targetTopMargin: 8, // Minimum distance from the top edge to the target, in pixels.
+      targetMaxTopRatio: 0.22, // Target centre will not be lower than this fraction of the board height.
+      choicePanelHeight: 116, // Height of the bottom HTML choice panel; keep aligned with .choice-overlay in CSS.
+      choicePanelBottom: 10, // Bottom spacing of the fixed choice panel on desktop, in CSS pixels.
+      projectileRadius: 19, // Radius of the moving answer-ball, in Phaser pixels.
+      projectileFontSize: 25, // Marathi character size displayed inside the moving answer-ball, in Phaser pixels.
+      projectileInitialUpSpeed: 0, // No automatic launch: the selected ball waits in place until the learner moves the mouse or finger.
+      pointerAccelerationGain: 4.4, // Acceleration per pixel of pointer distance; increase for stronger steering response.
+      pointerMaxAcceleration: 1500, // Maximum pointer force in Phaser pixels per second squared; prevents uncontrollable acceleration.
+      projectileMaxSpeed: 455, // Hard speed cap in Phaser pixels per second; keeps the ball manageable.
+      projectileDampingPerFrame: 0.988, // Velocity retention per 60 FPS frame; lower values add more drag.
+      projectileWallBounce: 0.48, // Speed retained when the ball bounces off a playfield edge (0 to 1).
+      projectileMaxFlightSeconds: 16, // Seconds before an unanswered/missed ball is cleared so another answer can be tried.
+      pointerDeadZone: 7, // Pointer distances below this many pixels do not add acceleration, reducing jitter.
+      aimMarkerRadius: 12, // Radius of the subtle aim marker shown at the current pointer acceleration point.
+      projectileTrailLength: 10, // Number of recent answer-ball positions shown in its fading trail.
+      answerCharacters: ["च", "छ", "ज", "झ"], // The four permanent answer balls; keep synchronized with the buttons below.
+      changedInitialColor: "#a33f16", // Dark burnt-orange color used only for the randomly changed first grapheme.
+      wordColor: "#3b291f", // Main moving-word color for all letters after the changed first grapheme.
+      maxFrameDelta: 0.04, // Frame-time clamp in seconds to keep movement stable after a browser pause.
+      basePoints: 5, // Base points for a correct word hit in the first series; keeps series scores in the low hundreds.
+      basePointsIncreasePerLevel: 1, // Extra base points per completed series.
+      maximumSpeedBonus: 5, // Maximum time bonus per word; also used when calculating certificate percentages.
+      nextRoundDelayMs: 1050, // Delay after a successful hit before the next word begins, in milliseconds.
+      wrongHitDelayMs: 850, // Delay before restarting the same word after a wrong-character hit, in milliseconds.
+      timerRefreshMs: 100, // Timer display refresh interval, in milliseconds.
+      messageClearMs: 1800, // Duration of feedback messages, in milliseconds.
+      totalWordsPerSeries: 31, // Count of Marathi words in each shuffled series; keep consistent with WORDS below.
+      scoreScaleVersion: 2, // Internal score-format version used to convert saved scores from the older 0–200-per-word scale.
+      legacyScoreConversion: 0.05, // Multiplier to convert older saved score totals to the new 0–10-per-word scale.
+      choiceSfxHz: 520, // Frequency in Hertz for the ball-selection sound.
+      hitSfxHz: 720, // First frequency in Hertz for the correct-hit sound.
+      hitSfxSecondHz: 960, // Second frequency in Hertz for the correct-hit sound.
+      wrongSfxHz: 190, // Frequency in Hertz for the gentle wrong-answer reminder.
+      speedBonusTiers: [ // Fast-hit score scale; change both the time limit and points to adjust a tier.
+        { maxSeconds: 4, points: 5 }, // Correct hit within 4 seconds: full speed bonus.
+        { maxSeconds: 7, points: 4 }, // Correct hit within 7 seconds.
+        { maxSeconds: 10, points: 3 }, // Correct hit within 10 seconds.
+        { maxSeconds: 14, points: 2 }, // Correct hit within 14 seconds.
+        { maxSeconds: 20, points: 1 }, // Correct hit within 20 seconds.
+        { maxSeconds: 30, points: 1 }, // Correct hit within 30 seconds.
+        { maxSeconds: Infinity, points: 1 } // Longer attempts still earn one point.
+      ],
+      gradeThresholds: { // Certificate grades are based on earned points divided by the maximum possible points.
+        master: 90, // Percent needed for अक्षरसम्राट.
+        excellent: 80, // Percent needed for उत्कृष्ट.
+        veryGood: 70, // Percent needed for खूप छान.
+        goodEffort: 55 // Percent needed for छान प्रयत्न.
+      }
+    };
+
+    // ---------------------------------------------------------------------------
+    // WORD BANK + AUDIO FILENAMES
+    // Add each recording as audio/<filename>.mp3. Missing files are ignored.
+    // The first character of each Marathi word is the expected answer.
+    // ---------------------------------------------------------------------------
+    const WORDS = [
+      { id: "chamcha", text: "चमचा", char: "च", audio: "chamcha.mp3" }, // Word: चमचा; expected starting character: च; recording to save as audio/chamcha.mp3.
+      { id: "chaku", text: "चाकू", char: "च", audio: "chaku.mp3" }, // Word: चाकू; expected starting character: च; recording to save as audio/chaku.mp3.
+      { id: "chatni", text: "चटणी", char: "च", audio: "chatni.mp3" }, // Word: चटणी; expected starting character: च; recording to save as audio/chatni.mp3.
+      { id: "chane", text: "चणे", char: "च", audio: "chane.mp3" }, // Word: चणे; expected starting character: च; recording to save as audio/chane.mp3.
+      { id: "chawali", text: "चवळी", char: "च", audio: "chawali.mp3" }, // Word: चवळी; expected starting character: च; recording to save as audio/chawali.mp3.
+      { id: "chak", text: "चाक", char: "च", audio: "chak.mp3" }, // Word: चाक; expected starting character: च; recording to save as audio/chak.mp3.
+      { id: "chadar", text: "चादर", char: "च", audio: "chadar.mp3" }, // Word: चादर; expected starting character: च; recording to save as audio/chadar.mp3.
+      { id: "chhaya", text: "छाया", char: "छ", audio: "chhaya.mp3" }, // Word: छाया; expected starting character: छ; recording to save as audio/chhaya.mp3.
+      { id: "chhatri", text: "छत्री", char: "छ", audio: "chhatri.mp3" }, // Word: छत्री; expected starting character: छ; recording to save as audio/chhatri.mp3.
+      { id: "chhadi", text: "छडी", char: "छ", audio: "chhadi.mp3" }, // Word: छडी; expected starting character: छ; recording to save as audio/chhadi.mp3.
+      { id: "chhat", text: "छत", char: "छ", audio: "chhat.mp3" }, // Word: छत; expected starting character: छ; recording to save as audio/chhat.mp3.
+      { id: "chhota", text: "छोटा", char: "छ", audio: "chhota.mp3" }, // Word: छोटा; expected starting character: छ; recording to save as audio/chhota.mp3.
+      { id: "chhand", text: "छंद", char: "छ", audio: "chhand.mp3" }, // Word: छंद; expected starting character: छ; recording to save as audio/chhand.mp3.
+      { id: "jangal", text: "जंगल", char: "ज", audio: "jangal.mp3" }, // Word: जंगल; expected starting character: ज; recording to save as audio/jangal.mp3.
+      { id: "jahaj", text: "जहाज", char: "ज", audio: "jahaj.mp3" }, // Word: जहाज; expected starting character: ज; recording to save as audio/jahaj.mp3.
+      { id: "jag", text: "जग", char: "ज", audio: "jag.mp3" }, // Word: जग; expected starting character: ज; recording to save as audio/jag.mp3.
+      { id: "jameen", text: "जमीन", char: "ज", audio: "jameen.mp3" }, // Word: जमीन; expected starting character: ज; recording to save as audio/jameen.mp3.
+      { id: "jakhm", text: "जखम", char: "ज", audio: "jakhm.mp3" }, // Word: जखम; expected starting character: ज; recording to save as audio/jakhm.mp3.
+      { id: "jina", text: "जिना", char: "ज", audio: "jina.mp3" }, // Word: जिना; expected starting character: ज; recording to save as audio/jina.mp3.
+      { id: "jabda", text: "जबडा", char: "ज", audio: "jabda.mp3" }, // Word: जबडा; expected starting character: ज; recording to save as audio/jabda.mp3.
+      { id: "joda", text: "जोडा", char: "ज", audio: "joda.mp3" }, // Word: जोडा; expected starting character: ज; recording to save as audio/joda.mp3.
+      { id: "jule", text: "जुळे", char: "ज", audio: "jule.mp3" }, // Word: जुळे; expected starting character: ज; recording to save as audio/jule.mp3.
+      { id: "jaal", text: "जाळे", char: "ज", audio: "jaal.mp3" }, // Word: जाळे; expected starting character: ज; recording to save as audio/jaal.mp3.
+      { id: "jhaad", text: "झाड", char: "झ", audio: "jhaad.mp3" }, // Word: झाड; expected starting character: झ; recording to save as audio/jhaad.mp3.
+      { id: "jhop", text: "झोप", char: "झ", audio: "jhop.mp3" }, // Word: झोप; expected starting character: झ; recording to save as audio/jhop.mp3.
+      { id: "jhenda", text: "झेंडा", char: "झ", audio: "jhenda.mp3" }, // Word: झेंडा; expected starting character: झ; recording to save as audio/jhenda.mp3.
+      { id: "jhuluk", text: "झुळूक", char: "झ", audio: "jhuluk.mp3" }, // Word: झुळूक; expected starting character: झ; recording to save as audio/jhuluk.mp3.
+      { id: "jhopdi", text: "झोपडी", char: "झ", audio: "jhopdi.mp3" }, // Word: झोपडी; expected starting character: झ; recording to save as audio/jhopdi.mp3.
+      { id: "jhakan", text: "झाकण", char: "झ", audio: "jhakan.mp3" }, // Word: झाकण; expected starting character: झ; recording to save as audio/jhakan.mp3.
+      { id: "jhudup", text: "झुडूप", char: "झ", audio: "jhudup.mp3" }, // Word: झुडूप; expected starting character: झ; recording to save as audio/jhudup.mp3.
+      { id: "jhumbar", text: "झुंबर", char: "झ", audio: "jhumbar.mp3" } // Word: झुंबर; expected starting character: झ; recording to save as audio/jhumbar.mp3.
+    ];
+
+    const DEVANAGARI_DIGITS = "०१२३४५६७८९";
+    const mrNumber = (value) => String(Math.max(0, Math.floor(value))).replace(/[0-9]/g, digit => DEVANAGARI_DIGITS[Number(digit)]);
+    const byId = (id) => document.getElementById(id);
+
+    let profiles = loadProfiles();
+    let activeProfile = null;
+    let currentWord = null; // Original word data; its audio and correct answer remain based on this spelling.
+    let currentDisplayWord = null; // On-screen spelling with a random first-consonant replacement.
+    let selectedCharacter = null;
+    let activeRoundStart = 0;
+    let timerInterval = null;
+    let audioReplayInterval = null; // Replays the current word audio every CONFIG.audioReplayIntervalMs.
+    let messageTimeout = null;
+    let roundLocked = false;
+    let gameInstance = null;
+    let arcadeScene = null;
+    let sceneReadyResolver = null;
+    let currentAudio = null;
+    let audioContext = null;
+    let latestCertificateForModal = null;
+
+    function loadProfiles() {
+      try {
+        const raw = localStorage.getItem(CONFIG.storageKey);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function makeEmptyProgress() {
+      return {
+        level: 1,
+        order: shuffle(WORDS.map(word => word.id)),
+        index: 0,
+        currentScore: 0,
+        maxPossible: 0,
+        wordScores: [], // One {id, text, points, seconds, attempts} record per correctly answered word in this series.
+        wordAttempts: {}, // Number of answer-balls launched for each word in this series, including wrong attempts.
+        alteredFirstChars: {}, // Random replacement consonant saved per word so a resumed round keeps the same display.
+        scoreScaleVersion: CONFIG.scoreScaleVersion, // Marks this profile as using the current low-score scale.
+        completedLevels: 0,
+        totalWordsCompleted: 0,
+        lastCertificate: null
+      };
+    }
+
+    function normalizeProfile(profile) {
+      if (!profile.progress || typeof profile.progress !== "object") profile.progress = makeEmptyProgress();
+      const p = profile.progress;
+      if (!Number.isFinite(p.level) || p.level < 1) p.level = 1;
+      if (!Array.isArray(p.order) || p.order.length !== WORDS.length || p.order.some(id => !WORDS.some(word => word.id === id))) {
+        p.order = shuffle(WORDS.map(word => word.id));
+        p.index = 0;
+      }
+      if (!Number.isFinite(p.index) || p.index < 0 || p.index > WORDS.length) p.index = 0;
+      if (p.scoreScaleVersion !== CONFIG.scoreScaleVersion) {
+        // Profiles saved by the previous build used up to 200 points per word; convert those totals to the new 10-point maximum.
+        const factor = CONFIG.legacyScoreConversion;
+        p.currentScore = Math.round((Number(p.currentScore) || 0) * factor);
+        p.maxPossible = Math.round((Number(p.maxPossible) || 0) * factor);
+        profile.bestScore = Math.round((Number(profile.bestScore) || 0) * factor);
+        if (p.lastCertificate) {
+          p.lastCertificate.score = Math.round((Number(p.lastCertificate.score) || 0) * factor);
+          p.lastCertificate.maxScore = Math.round((Number(p.lastCertificate.maxScore) || 0) * factor);
+        }
+        p.scoreScaleVersion = CONFIG.scoreScaleVersion;
+      }
+      if (!Number.isFinite(p.currentScore) || p.currentScore < 0) p.currentScore = 0;
+      if (!Number.isFinite(p.maxPossible) || p.maxPossible < 0) p.maxPossible = 0;
+      if (!Array.isArray(p.wordScores)) p.wordScores = []; // Older saved profiles gain an empty per-word score list.
+      if (!p.wordAttempts || typeof p.wordAttempts !== "object" || Array.isArray(p.wordAttempts)) p.wordAttempts = {}; // Migrate old profiles to per-word attempt counts.
+      if (!p.alteredFirstChars || typeof p.alteredFirstChars !== "object" || Array.isArray(p.alteredFirstChars)) p.alteredFirstChars = {}; // Migrate old profiles to stable randomized initial-letter replacements.
+      if (!Number.isFinite(p.completedLevels) || p.completedLevels < 0) p.completedLevels = 0;
+      if (!Number.isFinite(p.totalWordsCompleted) || p.totalWordsCompleted < 0) p.totalWordsCompleted = 0;
+      if (!Number.isFinite(profile.bestScore) || profile.bestScore < 0) profile.bestScore = 0;
+      return profile;
+    }
+
+    function saveActiveProfile() {
+      if (!activeProfile) return;
+      activeProfile.updatedAt = new Date().toISOString();
+      const index = profiles.findIndex(profile => profile.id === activeProfile.id);
+      if (index >= 0) profiles[index] = activeProfile;
+      else profiles.push(activeProfile);
+      try {
+        localStorage.setItem(CONFIG.storageKey, JSON.stringify(profiles));
+      } catch (error) {
+        showMessage("या ब्राउझरमध्ये जागा उपलब्ध नसल्यामुळे माहिती जतन झाली नाही.", true);
+      }
+      renderProfileList();
+      updateHud();
+    }
+
+    function shuffle(items) {
+      const result = items.slice();
+      for (let index = result.length - 1; index > 0; index -= 1) {
+        const swapIndex = Math.floor(Math.random() * (index + 1));
+        [result[index], result[swapIndex]] = [result[swapIndex], result[index]];
+      }
+      return result;
+    }
+
+    function getFirstGrapheme(word) {
+      // A Devanagari consonant may be followed by a vowel sign/mark; keep that entire first grapheme together.
+      const match = String(word).match(/^.\p{M}*/u);
+      return match ? match[0] : Array.from(String(word))[0] || "";
+    }
+
+    function getAlteredWord(word, progress) {
+      // Pick one of the other three consonant families once per word per series; keep it stable on wrong retries/reloads.
+      if (!progress.alteredFirstChars || typeof progress.alteredFirstChars !== "object") progress.alteredFirstChars = {};
+      let replacement = progress.alteredFirstChars[word.id];
+      if (!CONFIG.answerCharacters.includes(replacement) || replacement === word.char) {
+        const allowed = CONFIG.answerCharacters.filter(character => character !== word.char);
+        replacement = allowed[Math.floor(Math.random() * allowed.length)];
+        progress.alteredFirstChars[word.id] = replacement;
+      }
+      // Replacing only the base consonant preserves the original चौदाखडी vowel sign (ा, ि, ी, ु, ू, े, ै, ो, ौ, etc.).
+      const displayText = word.text.replace(/^[चछजझ]/u, replacement);
+      return { text: displayText, initial: getFirstGrapheme(displayText), replacement };
+    }
+
+    function renderProfileList() {
+      const list = byId("profile-list");
+      list.textContent = "";
+      if (!profiles.length) {
+        const empty = document.createElement("p");
+        empty.className = "empty-note";
+        empty.textContent = "अजून विद्यार्थी जतन केलेले नाहीत. नवीन नाव तयार करून सुरुवात करा.";
+        list.appendChild(empty);
+        return;
+      }
+      const sorted = profiles.slice().sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
+      sorted.forEach(rawProfile => {
+        const profile = normalizeProfile(rawProfile);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "profile-option";
+        const info = document.createElement("span");
+        const name = document.createElement("strong");
+        name.textContent = profile.name;
+        const detail = document.createElement("small");
+        detail.textContent = `मालिका ${mrNumber(profile.progress.level)} · सर्वोच्च गुण ${mrNumber(profile.bestScore)}`;
+        info.append(name, detail);
+        const arrow = document.createElement("span");
+        arrow.className = "profile-arrow";
+        arrow.setAttribute("aria-hidden", "true");
+        arrow.textContent = "›";
+        button.append(info, arrow);
+        button.addEventListener("click", () => enterProfile(profile));
+        list.appendChild(button);
+      });
+    }
+
+    function createProfile(name) {
+      const cleanName = name.trim().replace(/\s+/g, " ");
+      if (!cleanName) return;
+      const existing = profiles.find(profile => profile.name.toLocaleLowerCase() === cleanName.toLocaleLowerCase());
+      if (existing) {
+        enterProfile(normalizeProfile(existing));
+        return;
+      }
+      const profile = {
+        id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `student-${Date.now()}-${Math.floor(Math.random() * 100000)}`,
+        name: cleanName,
+        bestScore: 0,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        progress: makeEmptyProgress()
+      };
+      profiles.push(profile);
+      activeProfile = profile;
+      saveActiveProfile();
+      enterProfile(profile);
+    }
+
+    async function enterProfile(profile) {
+      stopTimer();
+      activeProfile = normalizeProfile(profile);
+      byId("profile-view").classList.add("hidden");
+      byId("game-view").classList.remove("hidden");
+      byId("player-chip").classList.remove("hidden");
+      byId("player-name").textContent = activeProfile.name;
+      byId("certificate-open").disabled = false;
+      selectedCharacter = null;
+      const progress = activeProfile.progress;
+      if (progress.index >= WORDS.length) {
+        await initPhaser();
+        finishSeries();
+        return;
+      }
+      currentWord = WORDS.find(word => word.id === progress.order[progress.index]) || WORDS[0];
+      const phaserReady = initPhaser();
+      // Start the first audio request inside the student's profile-selection click.
+      // This gives browsers the best chance to allow sound on the very first round.
+      playWordAudio();
+      await phaserReady;
+      startCurrentRound(false);
+    }
+
+    function switchPlayer() {
+      stopTimer();
+      stopAudioReplayLoop();
+      if (currentAudio) currentAudio.pause();
+      activeProfile = null;
+      selectedCharacter = null;
+      byId("game-view").classList.add("hidden");
+      byId("player-chip").classList.add("hidden");
+      byId("profile-view").classList.remove("hidden");
+      byId("series-modal").classList.add("hidden");
+      byId("certificate-overlay").classList.add("hidden");
+      renderProfileList();
+    }
+
+    function initPhaser() {
+      if (gameInstance) return Promise.resolve();
+      return new Promise(resolve => {
+        sceneReadyResolver = resolve;
+        const config = {
+          type: Phaser.AUTO,
+          parent: "game-canvas",
+          transparent: true,
+          scale: {
+            mode: Phaser.Scale.RESIZE,
+            autoCenter: Phaser.Scale.CENTER_BOTH,
+            width: 900, // Initial logical Phaser width before Scale.RESIZE matches the parent container.
+            height: 600 // Initial logical Phaser height; Scale.RESIZE follows the responsive CSS playfield height.
+          },
+          render: { antialias: true, roundPixels: true, transparent: true },
+          scene: [LetterArcadeScene]
+        };
+        gameInstance = new Phaser.Game(config);
+      });
+    }
+
+    class LetterArcadeScene extends Phaser.Scene {
+      constructor() {
+        super({ key: "LetterArcadeScene" });
+        this.word = "";
+        this.wordX = 0;
+        this.wordDirection = 1;
+        this.wordSpeed = CONFIG.wordSpeed;
+        this.targetHalfWidth = CONFIG.targetMinHalfWidth;
+        this.targetHalfHeight = 32;
+        this.targetY = CONFIG.targetY;
+        this.projectile = null;
+        this.aimPoint = null;
+        this.hitLocked = false;
+        this.wordScale = 1;
+      }
+
+      create() {
+        arcadeScene = this;
+        this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+          if (arcadeScene === this) arcadeScene = null;
+        });
+
+        this.boardDecoration = this.add.graphics();
+        this.targetGraphic = this.add.graphics();
+        this.projectileGraphic = this.add.graphics();
+        this.aimGraphic = this.add.graphics();
+
+        // Phaser's standard Text.setText() accepts plain strings, not RichText-style object arrays.
+        // Two ordinary Text objects let the altered first grapheme use a different color safely.
+        this.wordInitialText = this.add.text(0, 0, "", {
+          fontFamily: '"Noto Sans Devanagari", sans-serif',
+          fontSize: `${CONFIG.wordFontSizeDesktop}px`,
+          fontStyle: "bold",
+          color: CONFIG.changedInitialColor,
+          align: "center"
+        }).setOrigin(0.5);
+        this.wordTailText = this.add.text(0, 0, "", {
+          fontFamily: '"Noto Sans Devanagari", sans-serif',
+          fontSize: `${CONFIG.wordFontSizeDesktop}px`,
+          fontStyle: "bold",
+          color: CONFIG.wordColor,
+          align: "center"
+        }).setOrigin(0.5);
+        this.projectileText = this.add.text(0, 0, "", {
+          fontFamily: '"Noto Sans Devanagari", sans-serif',
+          fontSize: `${CONFIG.projectileFontSize}px`,
+          fontStyle: "bold",
+          color: "#fffaf2",
+          align: "center"
+        }).setOrigin(0.5).setVisible(false);
+
+        // Phaser pointer events are the acceleration input: mouse on desktop, touch-drag on mobile.
+        this.input.on("pointermove", this.handlePointerMove, this);
+        this.input.on("pointerdown", this.handlePointerDown, this);
+
+        this.drawBoardDecoration();
+        this.scale.on("resize", this.handleResize, this);
+        this.handleResize({ width: this.scale.width, height: this.scale.height });
+        if (currentWord) {
+          const display = currentDisplayWord || { text: currentWord.text, initial: getFirstGrapheme(currentWord.text) };
+          this.setWord(display.text, activeProfile ? activeProfile.progress.level : 1, display.initial);
+        }
+        if (sceneReadyResolver) {
+          sceneReadyResolver();
+          sceneReadyResolver = null;
+        }
+      }
+
+      handlePointerMove(pointer) {
+        if (!this.projectile || this.hitLocked) return;
+        this.setAimPoint(pointer.x, pointer.y);
+      }
+
+      handlePointerDown(pointer) {
+        if (!this.projectile || this.hitLocked) return;
+        this.setAimPoint(pointer.x, pointer.y);
+      }
+
+      setAimPoint(x, y) {
+        // The pointer is a force/acceleration point, not an automatic homing target.
+        this.aimPoint = {
+          x: Phaser.Math.Clamp(x, CONFIG.projectileRadius, this.boardWidth - CONFIG.projectileRadius),
+          y: Phaser.Math.Clamp(y, CONFIG.projectileRadius, this.getProjectileBottomLimit())
+        };
+        if (this.projectile) this.projectile.hasAimInput = true;
+        this.drawAimMarker();
+      }
+
+      getProjectileBottomLimit() {
+        // Keep the travelling ball above the fixed HTML answer circles, whose panel is layered over the canvas.
+        const panel = document.querySelector(".choice-overlay");
+        const canvas = byId("game-canvas");
+        if (panel && canvas) {
+          const panelTop = panel.getBoundingClientRect().top - canvas.getBoundingClientRect().top;
+          const scaleY = this.boardHeight / Math.max(1, canvas.getBoundingClientRect().height);
+          return Phaser.Math.Clamp(panelTop * scaleY - CONFIG.projectileRadius - 4, CONFIG.projectileRadius, this.boardHeight - CONFIG.projectileRadius);
+        }
+        return this.boardHeight - CONFIG.choicePanelHeight - CONFIG.choicePanelBottom - CONFIG.projectileRadius - 4;
+      }
+
+      drawBoardDecoration() {
+        this.boardDecoration.clear();
+        const w = this.scale.width;
+        const h = this.scale.height;
+        const panel = document.querySelector(".choice-overlay");
+        const canvas = byId("game-canvas");
+        const panelTop = (panel && canvas)
+          ? (panel.getBoundingClientRect().top - canvas.getBoundingClientRect().top) * (h / Math.max(1, canvas.getBoundingClientRect().height))
+          : h - CONFIG.choicePanelHeight - CONFIG.choicePanelBottom - 2;
+        const choicePanelTop = Math.max(0, panelTop - 2);
+        this.boardDecoration.lineStyle(1, 0xb77b50, 0.12);
+        for (let x = 26; x < w; x += 44) { // Background grid spacing in horizontal pixels.
+          this.boardDecoration.beginPath();
+          this.boardDecoration.moveTo(x, 0);
+          this.boardDecoration.lineTo(x, choicePanelTop);
+          this.boardDecoration.strokePath();
+        }
+        this.boardDecoration.lineStyle(1, 0xb77b50, 0.08);
+        for (let y = 28; y < choicePanelTop; y += 44) { // Background grid spacing in vertical pixels; stop before the fixed answer balls.
+          this.boardDecoration.beginPath();
+          this.boardDecoration.moveTo(0, y);
+          this.boardDecoration.lineTo(w, y);
+          this.boardDecoration.strokePath();
+        }
+        this.boardDecoration.fillStyle(0xb66a3b, 0.08);
+        this.boardDecoration.fillCircle(w * 0.12, choicePanelTop - 52, 48); // Decorative lower-left glow stays above the answer panel.
+        this.boardDecoration.fillCircle(w * 0.88, choicePanelTop - 66, 60); // Decorative lower-right glow stays above the answer panel.
+      }
+
+      handleResize(size) {
+        this.boardWidth = size.width;
+        this.boardHeight = size.height;
+        if (this.boardDecoration) this.drawBoardDecoration();
+        if (this.word) this.fitTargetText();
+        if (this.projectile) {
+          this.projectile.x = Phaser.Math.Clamp(this.projectile.x, CONFIG.projectileRadius, this.boardWidth - CONFIG.projectileRadius);
+          this.projectile.y = Phaser.Math.Clamp(this.projectile.y, CONFIG.projectileRadius, this.getProjectileBottomLimit());
+        }
+        if (this.aimPoint) {
+          this.aimPoint.x = Phaser.Math.Clamp(this.aimPoint.x, CONFIG.projectileRadius, this.boardWidth - CONFIG.projectileRadius);
+          this.aimPoint.y = Phaser.Math.Clamp(this.aimPoint.y, CONFIG.projectileRadius, this.getProjectileBottomLimit());
+        }
+        this.drawTarget();
+        this.drawProjectile();
+        this.drawAimMarker();
+      }
+
+      setWord(word, level, highlightedInitial) {
+        this.word = String(word || "");
+        this.level = level;
+        this.highlightedInitial = highlightedInitial || getFirstGrapheme(this.word);
+        this.wordX = this.boardWidth / 2;
+        this.wordDirection = level % 2 === 0 ? -1 : 1;
+        const multiplier = Math.min(CONFIG.maxSpeedMultiplier, 1 + (level - 1) * CONFIG.speedIncreasePerLevel);
+        this.wordSpeed = CONFIG.wordSpeed * multiplier;
+        this.hitLocked = false;
+        this.projectile = null;
+        this.aimPoint = null;
+        this.wordInitialText.setText(String(this.highlightedInitial));
+        this.wordTailText.setText(this.word.slice(this.highlightedInitial.length));
+        this.fitTargetText();
+        this.drawProjectile();
+        this.drawAimMarker();
+        this.drawTarget();
+      }
+
+      fitTargetText() {
+        if (!this.wordInitialText || !this.wordTailText || !this.word) return;
+        const mobile = this.boardWidth < 520;
+        const fontSize = mobile ? CONFIG.wordFontSizeMobile : CONFIG.wordFontSizeDesktop;
+        this.wordInitialText.setFontSize(fontSize).setScale(1);
+        this.wordTailText.setFontSize(fontSize).setScale(1);
+        const initialWidth = this.wordInitialText.width;
+        const tailWidth = this.wordTailText.width;
+        const totalWidth = initialWidth + tailWidth;
+        const availableWidth = Math.max(120, this.boardWidth - CONFIG.targetSideMargin * 2);
+        this.wordScale = Math.min(1, availableWidth / Math.max(1, totalWidth));
+        this.wordInitialText.setScale(this.wordScale);
+        this.wordTailText.setScale(this.wordScale);
+        this.targetHalfWidth = Math.max(CONFIG.targetMinHalfWidth, (totalWidth * this.wordScale) / 2 + CONFIG.targetPaddingX);
+        this.targetHalfWidth = Math.min(this.targetHalfWidth, Math.max(CONFIG.targetMinHalfWidth, (this.boardWidth - 14) / 2));
+        this.targetHalfHeight = Math.max(this.wordInitialText.height, this.wordTailText.height) * this.wordScale / 2 + CONFIG.targetPaddingY;
+        this.targetY = Math.max(this.targetHalfHeight + CONFIG.targetTopMargin, Math.min(CONFIG.targetY, this.boardHeight * CONFIG.targetMaxTopRatio));
+        this.wordX = Phaser.Math.Clamp(this.wordX || this.boardWidth / 2, this.targetHalfWidth + 7, this.boardWidth - this.targetHalfWidth - 7);
+        this.drawTarget();
+      }
+
+      drawTarget() {
+        if (!this.targetGraphic || !this.wordInitialText || !this.wordTailText || !this.word) return;
+        const left = this.wordX - this.targetHalfWidth;
+        const top = this.targetY - this.targetHalfHeight;
+        const width = this.targetHalfWidth * 2;
+        const height = this.targetHalfHeight * 2;
+        this.targetGraphic.clear();
+        this.targetGraphic.fillStyle(0xfffcf6, 0.98);
+        this.targetGraphic.fillRoundedRect(left, top, width, height, CONFIG.targetCornerRadius);
+        this.targetGraphic.lineStyle(2, 0xb85b2b, 0.95); // Single close outline keeps the collision area tight around the word.
+        this.targetGraphic.strokeRoundedRect(left, top, width, height, CONFIG.targetCornerRadius);
+
+        // Centre the two independently-colored plain-text objects as one continuous word.
+        const initialWidth = this.wordInitialText.width * this.wordScale;
+        const tailWidth = this.wordTailText.width * this.wordScale;
+        const wordLeft = this.wordX - (initialWidth + tailWidth) / 2;
+        this.wordInitialText.setPosition(wordLeft + initialWidth / 2, this.targetY);
+        this.wordTailText.setPosition(wordLeft + initialWidth + tailWidth / 2, this.targetY);
+      }
+
+      startControlledShot(char, x) {
+        if (this.hitLocked || !this.word || !this.boardWidth || !this.boardHeight) return false;
+        const y = this.getProjectileBottomLimit();
+        this.projectile = {
+          char: String(char),
+          x: Phaser.Math.Clamp(x, CONFIG.projectileRadius, this.boardWidth - CONFIG.projectileRadius),
+          y,
+          vx: 0,
+          vy: -CONFIG.projectileInitialUpSpeed,
+          trail: [],
+          flightSeconds: 0,
+          hasAimInput: false
+        };
+        this.aimPoint = null;
+        this.drawProjectile();
+        this.drawAimMarker();
+        return true;
+      }
+
+      cancelShot() {
+        this.projectile = null;
+        this.aimPoint = null;
+        this.drawProjectile();
+        this.drawAimMarker();
+      }
+
+      update(_time, delta) {
+        if (!this.word || !this.boardWidth || !this.boardHeight) return;
+        const dt = Math.min(delta / 1000, CONFIG.maxFrameDelta);
+        this.wordX += this.wordDirection * this.wordSpeed * dt;
+        const leftLimit = this.targetHalfWidth + 7;
+        const rightLimit = this.boardWidth - this.targetHalfWidth - 7;
+        if (this.wordX >= rightLimit) {
+          this.wordX = rightLimit;
+          this.wordDirection = -1;
+        } else if (this.wordX <= leftLimit) {
+          this.wordX = leftLimit;
+          this.wordDirection = 1;
+        }
+        this.drawTarget();
+        if (this.projectile && !this.hitLocked) this.updateProjectile(dt);
+      }
+
+      updateProjectile(dt) {
+        const shot = this.projectile;
+        if (!shot) return;
+        shot.flightSeconds += dt;
+
+        // Pointer distance creates force: farther from the ball means stronger acceleration.
+        if (this.aimPoint && shot.hasAimInput) {
+          const dx = this.aimPoint.x - shot.x;
+          const dy = this.aimPoint.y - shot.y;
+          const distance = Math.hypot(dx, dy);
+          if (distance > CONFIG.pointerDeadZone) {
+            const acceleration = Math.min(CONFIG.pointerMaxAcceleration, distance * CONFIG.pointerAccelerationGain);
+            shot.vx += (dx / distance) * acceleration * dt;
+            shot.vy += (dy / distance) * acceleration * dt;
+          }
+        }
+
+        // Apply light drag, then clamp overall speed so steering never becomes unmanageable.
+        const damping = Math.pow(CONFIG.projectileDampingPerFrame, dt * 60);
+        shot.vx *= damping;
+        shot.vy *= damping;
+        const speed = Math.hypot(shot.vx, shot.vy);
+        if (speed > CONFIG.projectileMaxSpeed) {
+          const scale = CONFIG.projectileMaxSpeed / speed;
+          shot.vx *= scale;
+          shot.vy *= scale;
+        }
+
+        shot.x += shot.vx * dt;
+        shot.y += shot.vy * dt;
+
+        // Softly bounce off the playfield edges; the bottom edge is the top of the permanent answer panel.
+        const rightEdge = this.boardWidth - CONFIG.projectileRadius;
+        const bottomEdge = this.getProjectileBottomLimit();
+        if (shot.x < CONFIG.projectileRadius) {
+          shot.x = CONFIG.projectileRadius;
+          shot.vx = Math.abs(shot.vx) * CONFIG.projectileWallBounce;
+        } else if (shot.x > rightEdge) {
+          shot.x = rightEdge;
+          shot.vx = -Math.abs(shot.vx) * CONFIG.projectileWallBounce;
+        }
+        if (shot.y < CONFIG.projectileRadius) {
+          shot.y = CONFIG.projectileRadius;
+          shot.vy = Math.abs(shot.vy) * CONFIG.projectileWallBounce;
+        } else if (shot.y > bottomEdge) {
+          shot.y = bottomEdge;
+          shot.vy = -Math.abs(shot.vy) * CONFIG.projectileWallBounce;
+        }
+
+        shot.trail.push({ x: shot.x, y: shot.y });
+        if (shot.trail.length > CONFIG.projectileTrailLength) shot.trail.shift();
+
+        // A hit is only accepted after the learner has moved the mouse/finger in the playfield.
+        if (shot.hasAimInput && this.projectileTouchesWord(shot)) {
+          const hitChar = shot.char;
+          const hitWord = this.word;
+          this.projectile = null;
+          this.aimPoint = null;
+          this.hitLocked = true;
+          this.drawProjectile();
+          this.drawAimMarker();
+          updateChoiceButtons(null);
+          selectedCharacter = null;
+          handleWordHit(hitChar, hitWord);
+          return;
+        }
+
+        this.drawProjectile();
+        if (shot.flightSeconds >= CONFIG.projectileMaxFlightSeconds) {
+          // A missed shot is not marked as a wrong character: the learner may try again while the timer continues.
+          this.projectile = null;
+          this.aimPoint = null;
+          selectedCharacter = null;
+          updateChoiceButtons(null);
+          this.drawProjectile();
+          this.drawAimMarker();
+          showMessage("गोळा शब्दाला लागला नाही. पुन्हा गोल निवडा आणि माऊस / बोट हलवा.");
+        }
+      }
+
+      projectileTouchesWord(shot) {
+        // Circle-vs-rectangle test against the moving word's tight target bounds.
+        const left = this.wordX - this.targetHalfWidth;
+        const right = this.wordX + this.targetHalfWidth;
+        const top = this.targetY - this.targetHalfHeight;
+        const bottom = this.targetY + this.targetHalfHeight;
+        const closestX = Phaser.Math.Clamp(shot.x, left, right);
+        const closestY = Phaser.Math.Clamp(shot.y, top, bottom);
+        const dx = shot.x - closestX;
+        const dy = shot.y - closestY;
+        return (dx * dx + dy * dy) <= (CONFIG.projectileRadius * CONFIG.projectileRadius);
+      }
+
+      drawProjectile() {
+        if (!this.projectileGraphic || !this.projectileText) return;
+        this.projectileGraphic.clear();
+        if (!this.projectile) {
+          this.projectileText.setVisible(false);
+          return;
+        }
+        const shot = this.projectile;
+        for (let index = 1; index < shot.trail.length; index += 1) {
+          const previous = shot.trail[index - 1];
+          const point = shot.trail[index];
+          const alpha = index / shot.trail.length;
+          this.projectileGraphic.lineStyle(2 + alpha * 3, 0xb6532b, alpha * 0.16);
+          this.projectileGraphic.beginPath();
+          this.projectileGraphic.moveTo(previous.x, previous.y);
+          this.projectileGraphic.lineTo(point.x, point.y);
+          this.projectileGraphic.strokePath();
+        }
+        this.projectileGraphic.fillStyle(0xc15a2d, 0.16);
+        this.projectileGraphic.fillCircle(shot.x, shot.y, CONFIG.projectileRadius + 8); // Soft halo around the travelling answer-ball.
+        this.projectileGraphic.fillStyle(0xa94720, 1);
+        this.projectileGraphic.fillCircle(shot.x, shot.y, CONFIG.projectileRadius);
+        this.projectileGraphic.lineStyle(3, 0xfff8ec, 1);
+        this.projectileGraphic.strokeCircle(shot.x, shot.y, CONFIG.projectileRadius - 2);
+        this.projectileText.setText(shot.char).setPosition(shot.x, shot.y - 1).setVisible(true);
+      }
+
+      drawAimMarker() {
+        if (!this.aimGraphic) return;
+        this.aimGraphic.clear();
+        if (!this.projectile || !this.aimPoint || !this.projectile.hasAimInput) return;
+        const point = this.aimPoint;
+        this.aimGraphic.lineStyle(2, 0x9a4a25, 0.62);
+        this.aimGraphic.strokeCircle(point.x, point.y, CONFIG.aimMarkerRadius);
+        this.aimGraphic.lineStyle(1, 0x9a4a25, 0.5);
+        this.aimGraphic.beginPath();
+        this.aimGraphic.moveTo(point.x - 16, point.y);
+        this.aimGraphic.lineTo(point.x + 16, point.y);
+        this.aimGraphic.moveTo(point.x, point.y - 16);
+        this.aimGraphic.lineTo(point.x, point.y + 16);
+        this.aimGraphic.strokePath();
+      }
+    }
+
+    function startCurrentRound(playAudio) {
+      if (!activeProfile) return;
+      const progress = activeProfile.progress;
+      currentWord = WORDS.find(word => word.id === progress.order[progress.index]) || WORDS[0];
+      currentDisplayWord = getAlteredWord(currentWord, progress);
+      saveActiveProfile(); // Persist the random replacement so a resumed round shows the same changed first grapheme.
+      selectedCharacter = null;
+      roundLocked = false;
+      activeRoundStart = performance.now();
+      updateChoiceButtons(null);
+      updateHud();
+      showMessage("");
+      if (arcadeScene) arcadeScene.setWord(currentDisplayWord.text, progress.level, currentDisplayWord.initial);
+      startTimer();
+      stopAudioReplayLoop();
+      if (playAudio) playWordAudio();
+      // Sound is replayed every configured interval; unavailable files remain silent.
+      audioReplayInterval = window.setInterval(playWordAudio, CONFIG.audioReplayIntervalMs);
+    }
+
+    function startTimer() {
+      stopTimer();
+      updateTimer();
+      timerInterval = window.setInterval(updateTimer, CONFIG.timerRefreshMs);
+    }
+
+    function stopTimer() {
+      if (timerInterval !== null) {
+        window.clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function stopAudioReplayLoop() {
+      if (audioReplayInterval !== null) {
+        window.clearInterval(audioReplayInterval);
+        audioReplayInterval = null;
+      }
+    }
+
+    function updateTimer() {
+      if (!activeRoundStart || !activeProfile || !currentWord) return;
+      const elapsed = Math.max(0, (performance.now() - activeRoundStart) / 1000);
+      const minutes = Math.floor(elapsed / 60);
+      const seconds = Math.floor(elapsed % 60);
+      byId("timer-value").textContent = `${mrNumber(minutes).padStart(2, "०")}:${mrNumber(seconds).padStart(2, "०")}`;
+    }
+
+    function elapsedRoundSeconds() {
+      return activeRoundStart ? Math.max(0, (performance.now() - activeRoundStart) / 1000) : 0;
+    }
+
+    function playWordAudio() {
+      if (!currentWord) return;
+      try {
+        if (!currentAudio) currentAudio = new Audio();
+        currentAudio.pause();
+        currentAudio.currentTime = 0;
+        currentAudio.src = CONFIG.audioDirectory + currentWord.audio;
+        currentAudio.load();
+        const playPromise = currentAudio.play();
+        if (playPromise && typeof playPromise.catch === "function") playPromise.catch(() => {});
+      } catch (error) {
+        // Missing or blocked word audio is intentionally silent; reading the word is enough.
+      }
+    }
+
+    function ensureAudioContext() {
+      if (!audioContext) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return null;
+        try { audioContext = new AudioContextClass(); } catch (error) { return null; }
+      }
+      if (audioContext.state === "suspended") audioContext.resume().catch(() => {});
+      return audioContext;
+    }
+
+    function playTone(frequency, duration, delaySeconds, volume) {
+      const context = ensureAudioContext();
+      if (!context) return;
+      try {
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        const start = context.currentTime + delaySeconds;
+        oscillator.type = "sine";
+        oscillator.frequency.setValueAtTime(frequency, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(volume, start + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.start(start);
+        oscillator.stop(start + duration + 0.02);
+      } catch (error) {
+        // Sound effects are optional and should never interrupt a round.
+      }
+    }
+
+    function playChoiceSound() {
+      playTone(CONFIG.choiceSfxHz, 0.095, 0, 0.075);
+    }
+
+    function playHitSound() {
+      playTone(CONFIG.hitSfxHz, 0.12, 0, 0.09);
+      playTone(CONFIG.hitSfxSecondHz, 0.18, 0.1, 0.075);
+      if (navigator.vibrate) navigator.vibrate(35);
+    }
+
+    function playWrongSound() {
+      playTone(CONFIG.wrongSfxHz, 0.19, 0, 0.06);
+    }
+
+    function showMessage(message, isError = false) {
+      // Shared feedback line for selections, correct hits, wrong hits, and local-save warnings.
+      const line = byId("message-line");
+      if (!line) return;
+      if (messageTimeout !== null) {
+        window.clearTimeout(messageTimeout);
+        messageTimeout = null;
+      }
+      line.textContent = message || "";
+      line.classList.toggle("bad", Boolean(isError));
+      if (message && !isError) {
+        messageTimeout = window.setTimeout(() => {
+          line.textContent = "";
+          line.classList.remove("bad");
+          messageTimeout = null;
+        }, CONFIG.messageClearMs);
+      }
+    }
+
+    function updateChoiceButtons(activeChar) {
+      document.querySelectorAll(".choice-card").forEach(button => {
+        const selected = button.dataset.char === activeChar;
+        button.setAttribute("aria-pressed", selected ? "true" : "false");
+      });
+    }
+
+    function selectCharacter(char, button) {
+      if (roundLocked || !arcadeScene || arcadeScene.hitLocked) return;
+
+      // Tapping the already-selected circle toggles it off and cancels its in-flight ball.
+      if (selectedCharacter === char) {
+        arcadeScene.cancelShot();
+        selectedCharacter = null;
+        updateChoiceButtons(null);
+        playChoiceSound();
+        showMessage("निवड रद्द केली. दुसरा गोल निवडा.");
+        return;
+      }
+
+      // Choosing a different circle replaces any previous unanswered ball.
+      if (arcadeScene.projectile) arcadeScene.cancelShot();
+      const canvasRect = byId("game-canvas").getBoundingClientRect();
+      const buttonRect = button.getBoundingClientRect();
+      const scaleX = arcadeScene.boardWidth / Math.max(1, canvasRect.width);
+      const x = (buttonRect.left + buttonRect.width / 2 - canvasRect.left) * scaleX;
+      const started = arcadeScene.startControlledShot(char, x);
+      if (!started) return;
+
+      selectedCharacter = char;
+      updateChoiceButtons(char);
+      playChoiceSound();
+
+      // Count this answer-ball launch now, including shots that later miss or hit the wrong letter.
+      const progress = activeProfile.progress;
+      if (!progress.wordAttempts || typeof progress.wordAttempts !== "object") progress.wordAttempts = {};
+      progress.wordAttempts[currentWord.id] = (Number(progress.wordAttempts[currentWord.id]) || 0) + 1;
+      saveActiveProfile();
+      showMessage(`${char} निवडलं! आता माऊस किंवा बोट खेळाच्या जागेत हलवा. पॉइंटर जितका दूर, तितका अधिक जोर.`);
+    }
+
+    function scoreBonusForTime(seconds) {
+      // Return the first matching speed bonus; every correct hit earns at least one bonus point.
+      const tier = CONFIG.speedBonusTiers.find(item => seconds <= item.maxSeconds);
+      return tier ? tier.points : 1;
+    }
+
+    function handleWordHit(hitCharacter, hitWord) {
+      if (roundLocked || !activeProfile || !currentWord) return;
+      roundLocked = true;
+      stopTimer();
+      stopAudioReplayLoop();
+      if (hitCharacter !== currentWord.char) {
+        saveActiveProfile(); // Preserve the wrong attempt before the same word restarts its timer.
+        playWrongSound();
+        showMessage(`हे अक्षर जुळलं नाही. ${hitWord} साठी पुन्हा प्रयत्न करूया.`, true);
+        window.setTimeout(() => startCurrentRound(true), CONFIG.wrongHitDelayMs);
+        return;
+      }
+
+      const progress = activeProfile.progress;
+      const seconds = elapsedRoundSeconds();
+      const base = CONFIG.basePoints + ((progress.level - 1) * CONFIG.basePointsIncreasePerLevel);
+      const bonus = scoreBonusForTime(seconds);
+      const points = base + bonus;
+      progress.currentScore += points;
+      progress.maxPossible += base + CONFIG.maximumSpeedBonus;
+      if (!Array.isArray(progress.wordScores)) progress.wordScores = [];
+      const attempts = Number(progress.wordAttempts && progress.wordAttempts[currentWord.id]) || 1;
+      progress.wordScores.push({ id: currentWord.id, text: currentWord.text, points, seconds: Math.round(seconds * 10) / 10, attempts });
+      progress.index += 1;
+      activeProfile.bestScore = Math.max(activeProfile.bestScore, progress.currentScore);
+      saveActiveProfile();
+      playHitSound();
+      showMessage(`अगदी बरोबर! +${mrNumber(points)} गुण  ·  वेग बोनस ${mrNumber(bonus)}`);
+
+      window.setTimeout(() => {
+        if (progress.index >= WORDS.length) finishSeries();
+        else startCurrentRound(true);
+      }, CONFIG.nextRoundDelayMs);
+    }
+
+    function getGrade(score, maximum) {
+      const percentage = maximum > 0 ? (score / maximum) * 100 : 0;
+      if (percentage >= CONFIG.gradeThresholds.master) return { title: "अक्षरसम्राट", medal: "सुवर्ण गौरव", percentage };
+      if (percentage >= CONFIG.gradeThresholds.excellent) return { title: "उत्कृष्ट", medal: "रौप्य गौरव", percentage };
+      if (percentage >= CONFIG.gradeThresholds.veryGood) return { title: "खूप छान", medal: "कांस्य गौरव", percentage };
+      if (percentage >= CONFIG.gradeThresholds.goodEffort) return { title: "छान प्रयत्न", medal: "प्रगती गौरव", percentage };
+      return { title: "सराव सुरू ठेवा", medal: "प्रयत्नशील", percentage };
+    }
+
+    function finishSeries() {
+      stopTimer();
+      stopAudioReplayLoop();
+      const progress = activeProfile.progress;
+      const completedLevel = progress.level;
+      const certificate = buildCertificateSnapshot(progress, true);
+      const grade = getGrade(certificate.score, certificate.maxScore);
+      progress.completedLevels += 1;
+      progress.totalWordsCompleted += WORDS.length;
+      progress.lastCertificate = certificate;
+      progress.level += 1;
+      progress.order = shuffle(WORDS.map(word => word.id));
+      progress.index = 0;
+      progress.currentScore = 0;
+      progress.maxPossible = 0;
+      progress.wordScores = [];
+      progress.wordAttempts = {};
+      progress.alteredFirstChars = {};
+      progress.scoreScaleVersion = CONFIG.scoreScaleVersion;
+      saveActiveProfile();
+      latestCertificateForModal = certificate;
+      byId("series-modal-copy").textContent = `${activeProfile.name}, तुम्ही मालिका ${mrNumber(completedLevel)} मधील सर्व ${mrNumber(WORDS.length)} शब्द पूर्ण केले! पुढील मालिकेत शब्द थोडे जलद हलतील आणि प्रत्येक फेरीत जास्त गुण मिळतील.`;
+      byId("series-modal-grade").textContent = `${grade.title} · ${mrNumber(certificate.percentage)}%`;
+      byId("series-modal").classList.remove("hidden");
+      updateHud();
+    }
+
+    function updateHud() {
+      if (!activeProfile) return;
+      const progress = activeProfile.progress;
+      byId("current-score").textContent = mrNumber(progress.currentScore);
+      byId("best-score").textContent = mrNumber(activeProfile.bestScore);
+      byId("level-label").textContent = `मालिका ${mrNumber(progress.level)}`;
+      const displayIndex = Math.min(progress.index + 1, WORDS.length);
+      byId("round-label").textContent = `शब्द ${mrNumber(displayIndex)} / ${mrNumber(WORDS.length)}`;
+      const completed = Math.min(progress.index, WORDS.length);
+      const percentage = (completed / WORDS.length) * 100;
+      byId("round-progress-fill").style.width = `${percentage}%`;
+      byId("round-progress").setAttribute("aria-valuenow", String(completed));
+      byId("round-progress").setAttribute("aria-valuemax", String(WORDS.length));
+      const multiplier = Math.min(CONFIG.maxSpeedMultiplier, 1 + (progress.level - 1) * CONFIG.speedIncreasePerLevel);
+      byId("speed-caption").textContent = multiplier <= 1.05 ? "वेग: हळू" : `वेग: ${mrNumber(Math.round(multiplier * 100))}%`;
+      // The certificate button stays available throughout the series, including before the first answer.
+    }
+
+    function buildCertificateSnapshot(progress, isComplete = false) {
+      const recorded = new Map((Array.isArray(progress.wordScores) ? progress.wordScores : []).map(item => [item.id, item]));
+      const wordScores = WORDS.map(word => {
+        const result = recorded.get(word.id);
+        const attempts = result && Number.isFinite(result.attempts)
+          ? result.attempts
+          : Number(progress.wordAttempts && progress.wordAttempts[word.id]) || 0;
+        return { id: word.id, text: word.text, points: result ? result.points : 0, attempts, completed: Boolean(result), seconds: result && Number.isFinite(result.seconds) ? result.seconds : null };
+      });
+      const grade = getGrade(progress.currentScore, progress.maxPossible);
+      return {
+        level: progress.level,
+        score: progress.currentScore,
+        maxScore: progress.maxPossible,
+        percentage: Math.round(grade.percentage),
+        grade: grade.title,
+        medal: grade.medal,
+        completedWords: isComplete ? WORDS.length : Math.min(progress.index, WORDS.length),
+        totalWords: WORDS.length,
+        wordScores,
+        isComplete,
+        completedAt: new Date().toISOString()
+      };
+    }
+
+    function openCertificate(certificate) {
+      if (!activeProfile) return;
+      const details = certificate || buildCertificateSnapshot(activeProfile.progress, false);
+      latestCertificateForModal = details;
+      const completed = Math.min(details.completedWords || 0, WORDS.length);
+      const total = details.totalWords || WORDS.length;
+      byId("certificate-student-name").textContent = activeProfile.name;
+      byId("certificate-description").textContent = details.isComplete
+        ? `यांनी मालिका ${mrNumber(details.level)} मधील च, छ, ज आणि झ या अक्षरांनी सुरू होणारे सर्व ${mrNumber(total)} शब्द ओळखले.`
+        : `यांनी मालिका ${mrNumber(details.level)} मध्ये आतापर्यंत ${mrNumber(completed)} / ${mrNumber(total)} शब्द पूर्ण केले आहेत. न केलेल्या शब्दांसाठी ० गुण दाखवले आहेत.`;
+      byId("certificate-grade").textContent = details.grade || "सराव सुरू ठेवा";
+      byId("certificate-level").textContent = mrNumber(details.level);
+      byId("certificate-score").textContent = mrNumber(details.score);
+      byId("certificate-completed").textContent = `${mrNumber(completed)} / ${mrNumber(total)}`;
+      byId("certificate-percent").textContent = `${mrNumber(details.percentage)}%`;
+      const rows = Array.isArray(details.wordScores) ? details.wordScores : WORDS.map(word => ({ id: word.id, text: word.text, points: 0, completed: false }));
+      const list = byId("certificate-word-list");
+      list.textContent = "";
+      rows.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "certificate-word-row";
+        const word = document.createElement("span");
+        word.textContent = item.text || (WORDS.find(entry => entry.id === item.id) || {}).text || item.id;
+        const metrics = document.createElement("strong");
+        metrics.className = "certificate-word-meta";
+        metrics.textContent = `${mrNumber(item.points || 0)} गुण · ${mrNumber(item.attempts || 0)} प्रयत्न`;
+        row.append(word, metrics);
+        list.appendChild(row);
+      });
+      const date = new Date(details.completedAt || Date.now());
+      byId("certificate-date").textContent = `तारीख: ${new Intl.DateTimeFormat("mr-IN", { dateStyle: "long" }).format(date)}`;
+      byId("certificate-overlay").classList.remove("hidden");
+    }
+
+    function closeCertificate() {
+      byId("certificate-overlay").classList.add("hidden");
+    }
+
+    function restartCurrentSeries() {
+      if (!activeProfile) return;
+      const confirmed = window.confirm("चालू मालिकेतील गुण आणि प्रगती शून्य करून नवीन क्रमाने पुन्हा सुरू करायचे का? सर्वोच्च गुण मात्र जतन राहतील.");
+      if (!confirmed) return;
+      const previous = activeProfile.progress;
+      activeProfile.progress = {
+        ...previous,
+        order: shuffle(WORDS.map(word => word.id)),
+        index: 0,
+        currentScore: 0,
+        maxPossible: 0,
+        wordScores: [],
+        wordAttempts: {},
+        alteredFirstChars: {},
+        scoreScaleVersion: CONFIG.scoreScaleVersion
+      };
+      saveActiveProfile();
+      byId("series-modal").classList.add("hidden");
+      startCurrentRound(true);
+    }
+
+    byId("new-profile-form").addEventListener("submit", event => {
+      event.preventDefault();
+      createProfile(byId("new-name").value);
+      byId("new-name").value = "";
+    });
+    document.querySelectorAll(".choice-card").forEach(button => {
+      button.addEventListener("click", () => selectCharacter(button.dataset.char, button));
+    });
+    byId("replay-audio").addEventListener("click", playWordAudio);
+    byId("switch-player").addEventListener("click", switchPlayer);
+    byId("restart-series").addEventListener("click", restartCurrentSeries);
+    byId("certificate-open").addEventListener("click", () => openCertificate());
+    byId("series-certificate").addEventListener("click", () => openCertificate(latestCertificateForModal));
+    byId("close-certificate").addEventListener("click", closeCertificate);
+    byId("print-certificate").addEventListener("click", () => window.print());
+    byId("continue-series").addEventListener("click", () => {
+      byId("series-modal").classList.add("hidden");
+      startCurrentRound(true);
+    });
+    byId("certificate-overlay").addEventListener("click", event => {
+      if (event.target === byId("certificate-overlay")) closeCertificate();
+    });
+
+    renderProfileList();
+  </script>
+</body>
+</html>
