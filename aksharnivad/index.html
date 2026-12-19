@@ -28,7 +28,7 @@
       --teal-soft: #dcece5;
       --line: #dfc7ae;
       --shadow: 0 10px 28px rgba(90, 50, 24, 0.09);
-      --arena-height: clamp(560px, 70vh, 820px); /* Desktop game-path height; increase these values for a longer projectile flight. */
+      --arena-height: clamp(364px, 45.5vh, 533px); /* Desktop playfield height: about 65% of the earlier 560px / 70vh / 820px sizing. */
       --content-width: 1080px; /* Maximum page width. */
     }
 
@@ -56,9 +56,9 @@
     .brand { min-width: 0; }
     .brand h1 { margin: 0; color: var(--orange-deep); font-size: clamp(1.45rem, 3.5vw, 2rem); line-height: 1.2; font-weight: 900; }
     .brand p { margin: 4px 0 0; color: var(--ink-soft); font-size: .96rem; }
-    .player-chip { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; width: max-content; max-width: none; padding: 8px 14px; border: 1px solid var(--line); border-radius: 16px; background: rgba(255,253,248,.85); box-shadow: 0 4px 14px rgba(90,50,24,.06); }
-    .player-chip span { color: var(--ink-soft); font-size: .78rem; }
-    .player-chip strong { color: var(--orange-deep); font-size: clamp(1.05rem, 2.8vw, 1.5rem); font-weight: 900; white-space: nowrap; overflow-wrap: normal; }
+    .player-chip { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; width: max-content; max-width: 38vw; padding: 8px 14px; border: 1px solid var(--line); border-radius: 16px; background: rgba(255,253,248,.85); box-shadow: 0 4px 14px rgba(90,50,24,.06); } /* Keep the student chip centred in its header column without allowing vertical letter wrapping. */
+    .player-chip span { color: var(--ink-soft); font-size: .78rem; white-space: nowrap; }
+    .player-chip strong { max-width: 100%; overflow: hidden; color: var(--orange-deep); font-size: clamp(1.05rem, 2.8vw, 1.5rem); font-weight: 900; white-space: nowrap; overflow-wrap: normal; text-overflow: ellipsis; }
     .panel { padding: clamp(18px, 4vw, 30px); border: 1px solid var(--line); border-radius: 24px; background: rgba(255,253,248,.94); box-shadow: var(--shadow); }
     .panel h2 { margin: 0 0 8px; color: var(--orange-deep); font-size: 1.45rem; }
     .intro-copy { margin: 0 0 22px; color: var(--ink-soft); line-height: 1.7; }
@@ -93,7 +93,7 @@
     .new-profile .primary-btn { width: 100%; margin-top: 12px; }
     .tiny-note { margin: 12px 0 0; color: var(--ink-soft); font-size: .86rem; line-height: 1.6; }
 
-    .hud { display: grid; grid-template-columns: minmax(190px, 1fr) minmax(270px, 1.35fr) minmax(150px, .8fr); gap: 12px; align-items: stretch; margin: 0 0 13px; }
+    .hud { display: grid; grid-template-columns: minmax(190px, 1fr) minmax(270px, 1.35fr) minmax(150px, .8fr); gap: 12px; align-items: stretch; width: min(100%, 980px); margin: 0 auto 13px; } /* Keep the score HUD centred and aligned with the narrower game arena. */
     .hud-card { display: flex; align-items: center; gap: 10px; min-height: 76px; padding: 12px 15px; border: 1px solid var(--line); border-radius: 17px; background: rgba(255,253,248,.94); box-shadow: 0 4px 15px rgba(90,50,24,.05); }
     .timer-card { justify-content: space-between; }
     .timer-label { display: block; color: var(--ink-soft); font-size: .8rem; font-weight: 700; }
@@ -110,7 +110,7 @@
     .progress-track { width: 100%; height: 7px; margin-top: 2px; overflow: hidden; border-radius: 99px; background: #f0dfcd; }
     .progress-fill { width: 0; height: 100%; border-radius: inherit; background: var(--teal); transition: width .2s ease; }
 
-    .arena-shell { position: relative; overflow: hidden; border: 2px solid #dcb894; border-radius: 23px; background: linear-gradient(145deg, #fffaf2, #f8e6d1); box-shadow: inset 0 0 0 5px rgba(255,255,255,.55), var(--shadow); }
+    .arena-shell { position: relative; width: min(100%, 980px); margin: 0 auto; overflow: hidden; border: 2px solid #dcb894; border-radius: 23px; background: linear-gradient(145deg, #fffaf2, #f8e6d1); box-shadow: inset 0 0 0 5px rgba(255,255,255,.55), var(--shadow); } /* Centre the playfield horizontally and keep it slightly narrower than the page on wide screens. */
     #game-canvas { position: relative; z-index: 4; width: 100%; height: var(--arena-height); touch-action: none; user-select: none; pointer-events: auto; } /* Interactive Phaser surface: mouse movement and touch-drag steer the selected answer-ball. */
     #game-canvas canvas { display: block; width: 100%; height: 100%; border-radius: 20px; pointer-events: auto; touch-action: none; } /* Phaser receives pointer input across the open playfield. */
     .choice-overlay {
@@ -118,7 +118,7 @@
       padding: 7px 12px 8px; border: 1px solid #d8b28e; border-radius: 18px;
       background: rgba(255,249,240,.97); box-shadow: 0 4px 14px rgba(90,50,24,.12);
     }
-    .choice-overlay h2 { margin: 0 0 3px; text-align: center; color: var(--orange-deep); font-size: .9rem; line-height: 1.25; }
+    .choice-overlay h2 { margin: 0 0 3px; text-align: center; color: var(--orange-deep); font-size: .68rem; line-height: 1.25; } /* Smaller choice-panel heading to give the four balls more breathing room. */
     .choice-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; max-width: 520px; margin: 0 auto; }
     .choice-option { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; }
     .choice-card {
@@ -130,13 +130,13 @@
     }
     .choice-card:hover { transform: translateY(-2px); border-color: var(--orange); }
     .choice-card[aria-pressed="true"] { border: 4px solid var(--orange-deep); background: radial-gradient(circle at 32% 24%, #ffdcb8, #eaa36b 78%); color: #392116; box-shadow: 0 0 0 4px rgba(169,71,32,.20), inset 0 -4px 0 rgba(120,54,23,.12), 0 5px 13px rgba(120,54,23,.18); transform: scale(1.04); }
-    .choice-char { font-size: 2rem; font-weight: 900; line-height: 1; }
-    .choice-latin { color: #684a38; font-family: system-ui, sans-serif; font-size: .68rem; font-weight: 800; letter-spacing: .02em; line-height: 1.1; }
+    .choice-char { font-size: 1.3rem; font-weight: 900; line-height: 1; } /* Marathi labels inside the four answer balls are half their previous size. */
+    .choice-latin { color: #684a38; font-family: system-ui, sans-serif; font-size: .42rem; font-weight: 800; letter-spacing: .02em; line-height: 1.1; } /* Roman labels are reduced but retained for clarity. */
     .choice-card:focus-visible { outline: 3px solid #176a9b; outline-offset: 3px; }
-    .arena-caption { display: flex; justify-content: space-between; gap: 12px; padding: 9px 14px 11px; border-top: 1px solid rgba(185,126,78,.25); color: var(--ink-soft); font-size: .86rem; }
+    .arena-caption { display: flex; justify-content: space-between; gap: 12px; width: min(100%, 980px); margin: 0 auto; padding: 9px 14px 11px; border-top: 1px solid rgba(185,126,78,.25); color: var(--ink-soft); font-size: .72rem; } /* Caption stays centred under the arena and uses a smaller type size. */
     .arena-caption strong { color: var(--orange-deep); }
-    .selection-area { margin-top: 12px; padding: 13px 18px; border: 1px solid var(--line); border-radius: 20px; background: rgba(255,253,248,.94); }
-    .control-hint { margin: 13px 0 0; text-align: center; color: var(--ink-soft); font-size: .9rem; line-height: 1.6; }
+    .selection-area { width: min(100%, 980px); margin: 12px auto 0; padding: 13px 18px; border: 1px solid var(--line); border-radius: 20px; background: rgba(255,253,248,.94); } /* Keep instructions and controls aligned with the centred game grid. */
+    .control-hint { margin: 13px 0 0; text-align: center; color: var(--ink-soft); font-size: .75rem; line-height: 1.6; } /* Compact hint text leaves more of the game HUD visible on mobile. */
     .game-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 13px; }
     .game-actions .action-left { display: flex; flex-wrap: wrap; gap: 9px; }
     .message-line { min-height: 28px; margin: 10px 0 0; text-align: center; color: var(--teal); font-weight: 800; }
@@ -190,7 +190,7 @@
     .hidden { display: none !important; }
 
     @media (max-width: 760px) {
-      :root { --arena-height: clamp(380px, 80vh, 900px); } /* Mobile game path uses about 80% of the visible screen height. */
+      :root { --arena-height: clamp(270px, 52vh, 585px); } /* Mobile arena is about 65% of its former 380px / 80vh / 900px height. */
       .site-header { grid-template-columns: minmax(0, 1fr) minmax(105px, .9fr) auto; gap: 8px; }
       .credits { font-size: 8px; }
       .profile-columns { grid-template-columns: 1fr; }
@@ -210,14 +210,16 @@
       .player-chip strong { font-size: .94rem; }
       .hud-card { min-height: 68px; padding: 9px 10px; }
       .choice-overlay { left: 6px; right: 6px; bottom: 7px; height: 110px; padding: 6px 5px 7px; border-radius: 15px; }
-      .choice-overlay h2 { margin-bottom: 3px; font-size: .82rem; }
+      .choice-overlay h2 { margin-bottom: 3px; font-size: .58rem; } /* Smaller on compact mobile screens. */
       .choice-row { gap: 3px; }
       .choice-card { width: clamp(50px, 14vw, 60px); height: clamp(50px, 14vw, 60px); border-width: 2px; }
+      .choice-overlay h2 { font-size: .58rem; }
       .choice-card[aria-pressed="true"] { border-width: 3px; }
-      .choice-char { font-size: clamp(1.65rem, 8vw, 2rem); }
-      .choice-latin { font-size: .62rem; }
+      .choice-char { font-size: clamp(.82rem, 4vw, 1rem); } /* Half-size mobile Marathi characters. */
+      .choice-latin { font-size: .38rem; } /* Half-size mobile Latin labels. */
       .selection-area { padding: 13px 10px; }
-      .arena-caption { font-size: .77rem; }
+      .control-hint { font-size: .68rem; } /* Compact mobile-only hint text. */
+      .arena-caption { font-size: .66rem; } /* Smaller caption to keep the controls and score reachable. */
       .game-actions { justify-content: center; }
       .game-actions .action-left { justify-content: center; width: 100%; }
       .game-actions > .quiet-btn { width: 100%; }
@@ -291,7 +293,7 @@
             <button class="audio-btn" id="replay-audio" type="button" aria-label="शब्दाचा आवाज पुन्हा ऐका" title="शब्द पुन्हा ऐका">♫</button>
           </div>
           <div class="hud-card score-card" aria-live="polite">
-            <div class="score-item"><span>सध्याचे गुण</span><strong id="current-score">०</strong></div>
+            <div class="score-item"><span>एकूण गुण</span><strong id="current-score">०</strong></div>
             <div class="score-item"><span>सर्वाधिक गुण</span><strong id="best-score">०</strong></div>
           </div>
           <div class="hud-card round-card">
@@ -387,7 +389,8 @@
         <div class="certificate-grade" id="certificate-grade">उत्कृष्ट</div>
         <div class="certificate-stats">
           <div class="certificate-stat"><span>मालिका</span><strong id="certificate-level">१</strong></div>
-          <div class="certificate-stat"><span>मिळवलेले गुण</span><strong id="certificate-score">०</strong></div>
+          <div class="certificate-stat"><span>मालिकेतील गुण</span><strong id="certificate-score">०</strong></div>
+          <div class="certificate-stat"><span>एकूण गुण</span><strong id="certificate-total-score">०</strong></div>
           <div class="certificate-stat"><span>पूर्ण शब्द</span><strong id="certificate-completed">० / ३१</strong></div>
           <div class="certificate-stat"><span>कामगिरी</span><strong id="certificate-percent">०%</strong></div>
         </div>
@@ -414,15 +417,17 @@
     const CONFIG = {
       storageKey: "marathi-letter-arcade-profiles-v1", // Browser-local profile storage key; change only to deliberately start a separate saved-data set.
       audioDirectory: "audio/", // Folder beside index.html containing optional MP3 word recordings.
-      audioReplayIntervalMs: 5000, // Automatically replay the current word every 5 seconds; edit to change the reminder interval.
-      wordSpeed: 94, // Initial left/right word speed in Phaser pixels per second; raised from the previous build.
+      audioReplayIntervalMs: 15000, // Automatically replay the current word every 5 seconds; edit to change the reminder interval.
+      viewportResetDelayMs: 400, // Wait for the mobile keyboard and browser viewport to settle, then pin the game HUD to the top.
+      wordSpeed: 250, // Initial left/right word speed in Phaser pixels per second; faster to make direct hits more challenging.
       speedIncreasePerLevel: 0.14, // Fraction added to word speed with every new series.
       maxSpeedMultiplier: 2.4, // Upper cap for the word-speed multiplier so later series remain playable.
-      wordFontSizeDesktop: 38, // Moving-word font size on wider screens, in Phaser pixels.
-      wordFontSizeMobile: 31, // Moving-word font size on narrow screens, in Phaser pixels.
+      wordFontSizeDesktop: 24, // Moving-word font size on wider screens; reduced to about half the previous 38px.
+      wordFontSizeMobile: 16, // Moving-word font size on narrow screens; reduced to about half the previous 31px.
+      wordTextPaddingY: 4, // Extra top/bottom canvas padding so Devanagari below-matras such as ु and ू are not clipped.
       targetY: 86, // Vertical centre of the moving word, measured from the top of the playfield in pixels.
       targetPaddingX: 8, // Horizontal padding between the moving word and its target outline; smaller means a tighter hit area.
-      targetPaddingY: 4, // Vertical padding between the moving word and its target outline; smaller means a tighter hit area.
+      targetPaddingY: 12, // Extra vertical space inside the target box, especially below words containing उकार / ऊकार.
       targetSideMargin: 20, // Minimum breathing room between the target and the left/right playfield edges, in pixels.
       targetMinHalfWidth: 42, // Minimum half-width of the target outline, in pixels.
       targetCornerRadius: 12, // Rounded target-card corner radius, in pixels.
@@ -431,7 +436,7 @@
       choicePanelHeight: 116, // Height of the bottom HTML choice panel; keep aligned with .choice-overlay in CSS.
       choicePanelBottom: 10, // Bottom spacing of the fixed choice panel on desktop, in CSS pixels.
       projectileRadius: 19, // Radius of the moving answer-ball, in Phaser pixels.
-      projectileFontSize: 25, // Marathi character size displayed inside the moving answer-ball, in Phaser pixels.
+      projectileFontSize: 13, // Marathi character size inside the travelling answer-ball; reduced to about half the previous 25px.
       projectileInitialUpSpeed: 0, // No automatic launch: the selected ball waits in place until the learner moves the mouse or finger.
       pointerAccelerationGain: 4.4, // Acceleration per pixel of pointer distance; increase for stronger steering response.
       pointerMaxAcceleration: 1500, // Maximum pointer force in Phaser pixels per second squared; prevents uncontrollable acceleration.
@@ -484,7 +489,7 @@
     // ---------------------------------------------------------------------------
     const WORDS = [
       { id: "chamcha", text: "चमचा", char: "च", audio: "chamcha.mp3" }, // Word: चमचा; expected starting character: च; recording to save as audio/chamcha.mp3.
-      { id: "chaku", text: "चाकू", char: "च", audio: "chaku.mp3" }, // Word: चाकू; expected starting character: च; recording to save as audio/chaku.mp3.
+      // { id: "chaku", text: "चाकू", char: "च", audio: "chaku.mp3" }, // Word: चाकू; expected starting character: च; recording to save as audio/chaku.mp3.
       { id: "chatni", text: "चटणी", char: "च", audio: "chatni.mp3" }, // Word: चटणी; expected starting character: च; recording to save as audio/chatni.mp3.
       { id: "chane", text: "चणे", char: "च", audio: "chane.mp3" }, // Word: चणे; expected starting character: च; recording to save as audio/chane.mp3.
       { id: "chawali", text: "चवळी", char: "च", audio: "chawali.mp3" }, // Word: चवळी; expected starting character: च; recording to save as audio/chawali.mp3.
@@ -505,7 +510,7 @@
       { id: "jabda", text: "जबडा", char: "ज", audio: "jabda.mp3" }, // Word: जबडा; expected starting character: ज; recording to save as audio/jabda.mp3.
       { id: "joda", text: "जोडा", char: "ज", audio: "joda.mp3" }, // Word: जोडा; expected starting character: ज; recording to save as audio/joda.mp3.
       { id: "jule", text: "जुळे", char: "ज", audio: "jule.mp3" }, // Word: जुळे; expected starting character: ज; recording to save as audio/jule.mp3.
-      { id: "jaal", text: "जाळे", char: "ज", audio: "jaal.mp3" }, // Word: जाळे; expected starting character: ज; recording to save as audio/jaal.mp3.
+      // { id: "jaal", text: "जाळे", char: "ज", audio: "jaal.mp3" }, // Word: जाळे; expected starting character: ज; recording to save as audio/jaal.mp3.
       { id: "jhaad", text: "झाड", char: "झ", audio: "jhaad.mp3" }, // Word: झाड; expected starting character: झ; recording to save as audio/jhaad.mp3.
       { id: "jhop", text: "झोप", char: "झ", audio: "jhop.mp3" }, // Word: झोप; expected starting character: झ; recording to save as audio/jhop.mp3.
       { id: "jhenda", text: "झेंडा", char: "झ", audio: "jhenda.mp3" }, // Word: झेंडा; expected starting character: झ; recording to save as audio/jhenda.mp3.
@@ -519,6 +524,7 @@
     const DEVANAGARI_DIGITS = "०१२३४५६७८९";
     const mrNumber = (value) => String(Math.max(0, Math.floor(value))).replace(/[0-9]/g, digit => DEVANAGARI_DIGITS[Number(digit)]);
     const byId = (id) => document.getElementById(id);
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual"; // Avoid restoring an old mobile profile-list scroll position after view changes.
 
     let profiles = loadProfiles();
     let activeProfile = null;
@@ -558,6 +564,8 @@
         wordAttempts: {}, // Number of answer-balls launched for each word in this series, including wrong attempts.
         alteredFirstChars: {}, // Random replacement consonant saved per word so a resumed round keeps the same display.
         scoreScaleVersion: CONFIG.scoreScaleVersion, // Marks this profile as using the current low-score scale.
+        seriesScore: 0, // Points earned in the current 31-word series; resets when a new series begins.
+        seriesMaxPossible: 0, // Maximum possible points in the current series; used for its certificate grade.
         completedLevels: 0,
         totalWordsCompleted: 0,
         lastCertificate: null
@@ -579,14 +587,20 @@
         p.currentScore = Math.round((Number(p.currentScore) || 0) * factor);
         p.maxPossible = Math.round((Number(p.maxPossible) || 0) * factor);
         profile.bestScore = Math.round((Number(profile.bestScore) || 0) * factor);
+        if (Number.isFinite(p.seriesScore)) p.seriesScore = Math.round(p.seriesScore * factor);
+        if (Number.isFinite(p.seriesMaxPossible)) p.seriesMaxPossible = Math.round(p.seriesMaxPossible * factor);
         if (p.lastCertificate) {
           p.lastCertificate.score = Math.round((Number(p.lastCertificate.score) || 0) * factor);
           p.lastCertificate.maxScore = Math.round((Number(p.lastCertificate.maxScore) || 0) * factor);
+          if (Number.isFinite(p.lastCertificate.totalScore)) p.lastCertificate.totalScore = Math.round(p.lastCertificate.totalScore * factor);
         }
         p.scoreScaleVersion = CONFIG.scoreScaleVersion;
       }
       if (!Number.isFinite(p.currentScore) || p.currentScore < 0) p.currentScore = 0;
       if (!Number.isFinite(p.maxPossible) || p.maxPossible < 0) p.maxPossible = 0;
+      // Older profiles only stored a per-series score. Seed the new series fields from that value once.
+      if (!Number.isFinite(p.seriesScore) || p.seriesScore < 0) p.seriesScore = p.currentScore;
+      if (!Number.isFinite(p.seriesMaxPossible) || p.seriesMaxPossible < 0) p.seriesMaxPossible = p.maxPossible;
       if (!Array.isArray(p.wordScores)) p.wordScores = []; // Older saved profiles gain an empty per-word score list.
       if (!p.wordAttempts || typeof p.wordAttempts !== "object" || Array.isArray(p.wordAttempts)) p.wordAttempts = {}; // Migrate old profiles to per-word attempt counts.
       if (!p.alteredFirstChars || typeof p.alteredFirstChars !== "object" || Array.isArray(p.alteredFirstChars)) p.alteredFirstChars = {}; // Migrate old profiles to stable randomized initial-letter replacements.
@@ -694,14 +708,36 @@
       enterProfile(profile);
     }
 
+    function resetGameViewportToTop() {
+      // Blur a hidden profile button/name input before switching views; mobile browsers otherwise
+      // keep the old focused element scrolled into view and can land at the bottom of the game.
+      const focused = document.activeElement;
+      if (focused && focused !== document.body && typeof focused.blur === "function") focused.blur();
+      const scrollTopNow = () => {
+        const root = document.documentElement;
+        const oldBehavior = root.style.scrollBehavior;
+        root.style.scrollBehavior = "auto";
+        window.scrollTo(0, 0);
+        root.style.scrollBehavior = oldBehavior;
+      };
+      scrollTopNow();
+      requestAnimationFrame(() => {
+        scrollTopNow();
+        requestAnimationFrame(scrollTopNow);
+      });
+      window.setTimeout(scrollTopNow, CONFIG.viewportResetDelayMs);
+    }
+
     async function enterProfile(profile) {
       stopTimer();
+      resetGameViewportToTop();
       activeProfile = normalizeProfile(profile);
       byId("profile-view").classList.add("hidden");
       byId("game-view").classList.remove("hidden");
       byId("player-chip").classList.remove("hidden");
       byId("player-name").textContent = activeProfile.name;
       byId("certificate-open").disabled = false;
+      resetGameViewportToTop();
       selectedCharacter = null;
       const progress = activeProfile.progress;
       if (progress.index >= WORDS.length) {
@@ -716,6 +752,7 @@
       playWordAudio();
       await phaserReady;
       startCurrentRound(false);
+      resetGameViewportToTop();
     }
 
     function switchPlayer() {
@@ -788,14 +825,14 @@
           fontStyle: "bold",
           color: CONFIG.changedInitialColor,
           align: "center"
-        }).setOrigin(0.5);
+        }).setOrigin(0.5).setPadding(0, CONFIG.wordTextPaddingY);
         this.wordTailText = this.add.text(0, 0, "", {
           fontFamily: '"Noto Sans Devanagari", sans-serif',
           fontSize: `${CONFIG.wordFontSizeDesktop}px`,
           fontStyle: "bold",
           color: CONFIG.wordColor,
           align: "center"
-        }).setOrigin(0.5);
+        }).setOrigin(0.5).setPadding(0, CONFIG.wordTextPaddingY);
         this.projectileText = this.add.text(0, 0, "", {
           fontFamily: '"Noto Sans Devanagari", sans-serif',
           fontSize: `${CONFIG.projectileFontSize}px`,
@@ -1336,8 +1373,12 @@
       const base = CONFIG.basePoints + ((progress.level - 1) * CONFIG.basePointsIncreasePerLevel);
       const bonus = scoreBonusForTime(seconds);
       const points = base + bonus;
+      // Keep session totals cumulative across completed series. Separate per-series totals
+      // drive the grade and the word-by-word certificate for this particular series.
       progress.currentScore += points;
       progress.maxPossible += base + CONFIG.maximumSpeedBonus;
+      progress.seriesScore = (Number(progress.seriesScore) || 0) + points;
+      progress.seriesMaxPossible = (Number(progress.seriesMaxPossible) || 0) + base + CONFIG.maximumSpeedBonus;
       if (!Array.isArray(progress.wordScores)) progress.wordScores = [];
       const attempts = Number(progress.wordAttempts && progress.wordAttempts[currentWord.id]) || 1;
       progress.wordScores.push({ id: currentWord.id, text: currentWord.text, points, seconds: Math.round(seconds * 10) / 10, attempts });
@@ -1375,15 +1416,16 @@
       progress.level += 1;
       progress.order = shuffle(WORDS.map(word => word.id));
       progress.index = 0;
-      progress.currentScore = 0;
-      progress.maxPossible = 0;
+      // Do not clear currentScore / maxPossible: these are the learner's cumulative session totals.
+      progress.seriesScore = 0;
+      progress.seriesMaxPossible = 0;
       progress.wordScores = [];
       progress.wordAttempts = {};
       progress.alteredFirstChars = {};
       progress.scoreScaleVersion = CONFIG.scoreScaleVersion;
       saveActiveProfile();
       latestCertificateForModal = certificate;
-      byId("series-modal-copy").textContent = `${activeProfile.name}, तुम्ही मालिका ${mrNumber(completedLevel)} मधील सर्व ${mrNumber(WORDS.length)} शब्द पूर्ण केले! पुढील मालिकेत शब्द थोडे जलद हलतील आणि प्रत्येक फेरीत जास्त गुण मिळतील.`;
+      byId("series-modal-copy").textContent = `${activeProfile.name}, तुम्ही मालिका ${mrNumber(completedLevel)} मधील सर्व ${mrNumber(WORDS.length)} शब्द पूर्ण केले! या मालिकेचे गुण प्रमाणपत्रात आणि तुमचे एकूण गुण पुढील मालिकेतही कायम राहतील. पुढील मालिकेत शब्द थोडे जलद हलतील आणि प्रत्येक फेरीत जास्त गुण मिळतील.`;
       byId("series-modal-grade").textContent = `${grade.title} · ${mrNumber(certificate.percentage)}%`;
       byId("series-modal").classList.remove("hidden");
       updateHud();
@@ -1416,11 +1458,14 @@
           : Number(progress.wordAttempts && progress.wordAttempts[word.id]) || 0;
         return { id: word.id, text: word.text, points: result ? result.points : 0, attempts, completed: Boolean(result), seconds: result && Number.isFinite(result.seconds) ? result.seconds : null };
       });
-      const grade = getGrade(progress.currentScore, progress.maxPossible);
+      const seriesScore = Number.isFinite(progress.seriesScore) ? progress.seriesScore : progress.currentScore;
+      const seriesMaxPossible = Number.isFinite(progress.seriesMaxPossible) ? progress.seriesMaxPossible : progress.maxPossible;
+      const grade = getGrade(seriesScore, seriesMaxPossible);
       return {
         level: progress.level,
-        score: progress.currentScore,
-        maxScore: progress.maxPossible,
+        score: seriesScore,
+        maxScore: seriesMaxPossible,
+        totalScore: progress.currentScore,
         percentage: Math.round(grade.percentage),
         grade: grade.title,
         medal: grade.medal,
@@ -1445,6 +1490,7 @@
       byId("certificate-grade").textContent = details.grade || "सराव सुरू ठेवा";
       byId("certificate-level").textContent = mrNumber(details.level);
       byId("certificate-score").textContent = mrNumber(details.score);
+      byId("certificate-total-score").textContent = mrNumber(Number.isFinite(details.totalScore) ? details.totalScore : details.score);
       byId("certificate-completed").textContent = `${mrNumber(completed)} / ${mrNumber(total)}`;
       byId("certificate-percent").textContent = `${mrNumber(details.percentage)}%`;
       const rows = Array.isArray(details.wordScores) ? details.wordScores : WORDS.map(word => ({ id: word.id, text: word.text, points: 0, completed: false }));
@@ -1472,15 +1518,16 @@
 
     function restartCurrentSeries() {
       if (!activeProfile) return;
-      const confirmed = window.confirm("चालू मालिकेतील गुण आणि प्रगती शून्य करून नवीन क्रमाने पुन्हा सुरू करायचे का? सर्वोच्च गुण मात्र जतन राहतील.");
+      const confirmed = window.confirm("चालू मालिकेची प्रगती आणि मालिकेतील गुण शून्य करून नवीन क्रमाने पुन्हा सुरू करायचे का? आतापर्यंतचे एकूण गुण आणि सर्वोच्च गुण कायम राहतील.");
       if (!confirmed) return;
       const previous = activeProfile.progress;
       activeProfile.progress = {
         ...previous,
         order: shuffle(WORDS.map(word => word.id)),
         index: 0,
-        currentScore: 0,
-        maxPossible: 0,
+        // Preserve the cumulative session score; only the current-series totals are restarted.
+        seriesScore: 0,
+        seriesMaxPossible: 0,
         wordScores: [],
         wordAttempts: {},
         alteredFirstChars: {},
