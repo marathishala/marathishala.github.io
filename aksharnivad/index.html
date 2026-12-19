@@ -56,9 +56,9 @@
     .brand { min-width: 0; }
     .brand h1 { margin: 0; color: var(--orange-deep); font-size: clamp(1.45rem, 3.5vw, 2rem); line-height: 1.2; font-weight: 900; }
     .brand p { margin: 4px 0 0; color: var(--ink-soft); font-size: .96rem; }
-    .player-chip { display: flex; flex-direction: column; align-items: flex-end; max-width: 48%; padding: 8px 14px; border: 1px solid var(--line); border-radius: 16px; background: rgba(255,253,248,.85); box-shadow: 0 4px 14px rgba(90,50,24,.06); }
+    .player-chip { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; width: max-content; max-width: none; padding: 8px 14px; border: 1px solid var(--line); border-radius: 16px; background: rgba(255,253,248,.85); box-shadow: 0 4px 14px rgba(90,50,24,.06); }
     .player-chip span { color: var(--ink-soft); font-size: .78rem; }
-    .player-chip strong { color: var(--orange-deep); font-size: clamp(1.05rem, 2.8vw, 1.5rem); font-weight: 900; overflow-wrap: anywhere; }
+    .player-chip strong { color: var(--orange-deep); font-size: clamp(1.05rem, 2.8vw, 1.5rem); font-weight: 900; white-space: nowrap; overflow-wrap: normal; }
     .panel { padding: clamp(18px, 4vw, 30px); border: 1px solid var(--line); border-radius: 24px; background: rgba(255,253,248,.94); box-shadow: var(--shadow); }
     .panel h2 { margin: 0 0 8px; color: var(--orange-deep); font-size: 1.45rem; }
     .intro-copy { margin: 0 0 22px; color: var(--ink-soft); line-height: 1.7; }
