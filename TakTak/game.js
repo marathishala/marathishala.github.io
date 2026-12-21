@@ -370,13 +370,22 @@ function updateForms(chosen = false) {
   else if (modal.open) $("name").focus({ preventScroll: true });
   row.scrollIntoView({ block: "nearest", inline: "nearest" });
   if (db.motion && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    row.style.position = "relative";
+    const arrow = document.createElement("span");
+    arrow.setAttribute("aria-hidden", "true");
+    arrow.style.cssText = "position:absolute;right:calc(100% + 4px);top:50%;width:24px;height:24px;" +
+      "transform:translateY(-50%);pointer-events:none;background:#b53d09;" +
+      "clip-path:polygon(0 35%,45% 35%,45% 0,100% 50%,45% 100%,45% 65%,0 65%)";
+    row.append(arrow);
+    arrow.animate([{ opacity: 1 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], 1200)
+      .onfinish = () => arrow.remove();
     row.animate(
       [
         { boxShadow: "0 0 0 0 transparent" },
-        { boxShadow: "0 0 0 3px #c34a0b", offset: 0.28 },
+        { boxShadow: "0 0 0 4px #c34a0b, 0 0 14px 5px #ff9a32", offset: 0.28 },
         { boxShadow: "0 0 0 0 transparent" },
       ],
-      650,
+      { duration: 600, iterations: 2 },
     );
   }
 }
