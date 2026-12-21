@@ -31,7 +31,7 @@ let db = { players: [], sound: true, motion: !matchMedia("(prefers-reduced-motio
   units = [],
   last = 0,
   mode = "",
-  stem = 0,
+  stem = null,
   layout = false,
   audio,
   category = "Words",
@@ -149,7 +149,7 @@ function welcome() {
 }
 function showName() {
   layout = false;
-  stem = 0;
+  stem = null;
   modal.innerHTML = `<div class="row"><h2 class="grow">What’s your name?</h2>${btn("close", "Close")}</div><div class="row">${btn("lang", "मराठी keyboard", "", 'id="lang"')}<input id="name" maxlength="60" placeholder="Type your name" aria-label="Player name" autocomplete="off" spellcheck="false"><strong class="mr" id="preview"></strong>${btn("create", "Start →", "primary")}</div><small id="namehelp">Use your usual keyboard or switch to Marathi.</small><div id="error" role="alert"></div><div id="kbd"></div>`;
   modal.showModal();
   $("name").focus();
@@ -298,7 +298,7 @@ function start(config) {
 function resume() {
   r = p.draft;
   last = 0;
-  stem = 0;
+  stem = null;
   units = encode(r.text);
   r.paused = false;
   let at = 0;
@@ -319,29 +319,66 @@ function keyboard() {
     el.innerHTML = "";
     return;
   }
-  let root = letters[stem],
-    half = root === "र" ? "ऱ्" : root + "्",
-    special = [
-      ["Space", " "],
-      ["⌫", "Backspace"],
-      ["Enter", "\n"],
-      ["ं", "M"],
-      ["ः", "H"],
-      ["ँ", "~"],
-      ["र्", "r--"],
-      ["ऱ्", "r-"],
-      ["।", "|"],
-      [".", "."],
-      [",", ","],
-      ["?", "?"],
-      ["!", "!"],
-      ["ʼ", "'"],
-    ];
+  let special = [
+    ["Space", " "],
+    ["⌫", "Backspace"],
+    ["Enter", "\n"],
+    ["ं", "M"],
+    ["ः", "H"],
+    ["ँ", "~"],
+    ["र्", "r--"],
+    ["ऱ्", "r-"],
+    ["।", "|"],
+    [".", "."],
+    [",", ","],
+    ["?", "?"],
+    ["!", "!"],
+    ["ʼ", "'"],
+  ];
   let extra = [...dict].filter(([k, g]) => !special.some((x) => x[1] === k) && !/[a-zA-Z]/.test(k));
   el.innerHTML = `<section class="kb"><div class="tag">स्वर · Vowels</div><div class="keys">${vowels.map((g, i) => keycap("type:" + caps[i], g, caps[i])).join("")}</div>
- <div class="tag">व्यंजने · Choose a consonant, then its form below</div><div class="keys cons">${letters.map((g, i) => keycap("stem:" + i, g, stems[i] + "a", i === stem)).join("")}</div>
- <div class="tag">चौदाखडी + ऋ · Type a form</div><div class="keys forms">${[...forms.map((f) => root + f), half].map((g) => keycap("type:" + codes.get(g), g, codes.get(g))).join("")}</div>
+ <div style="font-size:14px;line-height:1.4;font-weight:700;color:#753509">① व्यंजन निवडा · Choose a consonant</div>
+ <div class="keys cons">${letters.map((g, i) => keycap("stem:" + i, g, stems[i] + "a", i === stem)).join("")}</div>
+ <div id="formHint" role="status" aria-live="polite" style="font-size:14px;line-height:1.4;font-weight:700;color:#753509"></div>
+ <div id="formKeys" class="keys forms" role="group" aria-labelledby="formHint"></div>
  <div class="special">${special.map(([g, k]) => btn(k === " " ? "space" : k === "\n" ? "enter" : k === "Backspace" ? "back" : "type:" + k, esc(g) + (g !== k && g.length < 3 && k !== "Backspace" ? "<small>" + esc(k) + "</small>" : ""))).join("")}${btn("more", "123 +")}</div><div id="more" hidden><div class="special" style="margin-top:8px">${extra.map(([k, g]) => keycap("type:" + k, g, k)).join("")}</div></div></section>`;
+  updateForms();
+}
+
+// Keep the form row in place so the keys below it never jump on selection.
+function updateForms(chosen = false) {
+  const hint = $("formHint"),
+    row = $("formKeys");
+  document.querySelectorAll("#kbd .cons button").forEach((button, i) => {
+    button.classList.toggle("active", i === stem);
+    button.setAttribute("aria-pressed", String(i === stem));
+  });
+  if (stem === null) {
+    hint.textContent = "② चौदाखडी · Choose a consonant above to see its forms here.";
+    row.innerHTML =
+      '<button disabled style="grid-column:1/-1;border-style:dashed;opacity:1;color:#745039;cursor:default">↑ आधी व्यंजन निवडा<small>Step 1</small></button>';
+    return;
+  }
+  const root = letters[stem],
+    half = root === "र" ? "ऱ्" : root + "्";
+  hint.textContent = `② ↓ चौदाखडीतून रूप निवडा · Click a form below to type it (${root}, ${root}ा, ${root}ि …)`;
+  row.innerHTML = [...forms.map((f) => root + f), half]
+    .map((g) => keycap("type:" + codes.get(g), g, codes.get(g)))
+    .join("");
+  if (!chosen) return;
+  if (usingTab) row.firstElementChild.focus({ preventScroll: true });
+  else if (modal.open) $("name").focus({ preventScroll: true });
+  row.scrollIntoView({ block: "nearest", inline: "nearest" });
+  if (db.motion && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    row.animate(
+      [
+        { boxShadow: "0 0 0 0 transparent" },
+        { boxShadow: "0 0 0 3px #c34a0b", offset: 0.28 },
+        { boxShadow: "0 0 0 0 transparent" },
+      ],
+      650,
+    );
+  }
 }
 function play() {
   screen(
@@ -737,6 +774,7 @@ document.addEventListener("click", (e) => {
       break;
     case "lang":
       layout = !layout;
+      stem = null;
       $("lang").textContent = layout ? "English keyboard" : "मराठी keyboard";
       $("namehelp").textContent = layout
         ? "Use Roman keys or choose a consonant and then its form. Try saEe → सई, or Aar--yaa → आर्या."
@@ -808,8 +846,7 @@ document.addEventListener("click", (e) => {
       break;
     case "stem":
       stem = +v;
-      keyboard();
-      if (modal.open) $("name").focus();
+      updateForms(true);
       break;
     case "type":
       inject(v);
