@@ -180,7 +180,7 @@ canvas{display:block;position:absolute;top:50%;left:50%;transform:translate(-50%
 .empty-children,.new-child-form label,.child-choice span,.privacy-note,.font-privacy-note{font-size:13px;color:var(--muted)}
 .saved-children{display:flex;flex-wrap:wrap;margin-bottom:6px}
 .privacy-policy-link,.credits{text-align:center;font-size:12px;margin-top:5px}
-.credits{color:var(--muted);font-size:11px}
+.credits{color:var(--muted);font-size:9px}
 a{color:var(--orange)}
 .certificate-toolbar button,.certificate-table,.certificate-table td.form-glyph-cell{font-size:14px}
 @media(max-height:735px){
