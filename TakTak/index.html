@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>टकटक टंकलेखन · Marathi typing</title>
+  <link rel="icon" href="fox.svg" /><link rel="stylesheet" href="style.css" />
+  <body>
+    <header>
+      <nav>
+        <button id="home" class="brand"><b>ट</b> टकटक टंकलेखन</button>
+        <div class="grow"></div>
+        <button id="stats" hidden>My progress</button><button id="cert" hidden>Certificate</button
+        ><a href="guide.html" target="_blank" rel="noopener">Guide ↗</a><button id="sound">Sound</button
+        ><button id="motion">Motion</button><button id="switcher" hidden></button>
+      </nav>
+      <div class="credits">
+        Design by Sagar Kale <span>·</span> Keyboard layout design by Sagar Kale <span>·</span> Implementation
+        by ChatGPT 6.3 Astra <span>·</span> © Marathi Shala Austria
+      </div>
+    </header>
+    <aside id="warning" role="alert"></aside>
+    <main id="app"></main>
+    <footer>
+      <span>टकटक टंकलेखन &nbsp; · &nbsp; Marathi typing</span
+      ><a target="_blank" href="privacy.html">Privacy / गोपनीयता</a>
+    </footer>
+    <dialog id="modal"></dialog>
+    <section id="paper"></section>
+    <input type="file" id="file" accept=".json,application/json" hidden />
+    <script src="engine.js"></script>
+    <script src="content/words.js"></script>
+    <script src="content/sentences.js"></script>
+    <script src="content/poems.js"></script>
+    <script src="content/passages.js"></script>
+    <script src="content/coach.js"></script>
+    <script src="game.js"></script>
+  </body>
+</html>

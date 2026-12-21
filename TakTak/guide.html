@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>
+    टकटक टंकलेखन · Guide · Anleitung · मार्गदर्शक</title
+  ><link rel="stylesheet" href="style.css" />
+  <body>
+    <header>
+      <nav>
+        <strong class="brand">टकटक टंकलेखन</strong><span class="grow"></span
+        ><button onclick="guide(0)">English</button><button onclick="guide(1)">Deutsch</button
+        ><button onclick="guide(2)">मराठी</button>
+      </nav>
+    </header>
+    <main><article id="guide"></article></main>
+    <script src="engine.js"></script>
+    <script>
+      const guides = [
+        [
+          "How to play",
+          "Choose Enter your name. Type a name directly, or switch to मराठी keyboard and enter Roman codes. Check the preview before starting. Returning players can select a saved name. Keep the game tab open and close this guide to return.",
+          "Keyboard layout",
+          "Use an English keyboard layout. Codes are case-sensitive. Hold Shift for a capital. Each hint gives the complete spelling of a letter or cluster. On screen, select a consonant first, then click its full form in the row below. Independent vowels insert immediately. Use 123 + for digits and extra symbols.",
+          "Independent vowels",
+          "Consonants",
+          "Vowel signs",
+          "Select a consonant in the chart to see its forms. Replace the final a with the vowel ending. Append M for anusvara, H for visarga or ~ for chandrabindu. This keeps kamala (कमल) distinct from kaM (कं). The regular code for आ is Aa. At the start of a word aa also works.",
+          "Conjuncts",
+          "Replace a consonant’s final a with a hyphen to join it to the next consonant. Use r- for eyelash ra (ऱ्), r-- for reph (र्), and a normal join before r for rakar. Type ksha and dnya as single bases. For a rare ambiguous sequence in the notebook, separate complete codes with an apostrophe. This mark produces no printed character.",
+          "Digits and punctuation",
+          "A dot between words means Space. A return arrow means Enter. A full stop sits on the baseline. Backspace undoes one accepted key. A wrong key counts as an error and leaves the cursor in place. Esc pauses or resumes. Switching windows pauses play. Sound and motion are independent.",
+          "Journey and scoring",
+          "Each of the nine stages has five rounds. Finish with at least 80% accuracy to open the next lesson. Earn one star at 80%, two at 92% and three at 100%. Your highest star rating per lesson stays. Every scored round, including replays, adds the number of retained correct keys multiplied by accuracy, rounded to the nearest integer, plus ten points per star. Free practice does not unlock lessons.",
+          "Speed and accuracy",
+          "The clock starts on your first key. Five retained Roman keystrokes count as one standard word, including spaces and punctuation. WPM uses active minutes with a one-second minimum per round. Accuracy is correct attempts divided by all attempts. Undo does not erase errors. A streak counts successive correct keys until an error or undo.",
+          "Practice plan",
+          "Try five minutes daily. Begin with hints and aim for 95% before hiding them. Review Weak spots, then choose a sentence, poem or passage. Words offers 10 or 25 words and 30, 60 or 120 second sprints. Custom accepts Marathi text using the chart below. Notebook is unscored and shows a preview when the spelling is complete. Copy it before finishing. A recording appears after a passage only if available.",
+          "Progress, backups and PDF",
+          "Exit saves a draft. Resume it from your journey. Starting a different round replaces it with confirmation. My progress shows completed rounds. Select Certificate, then Save as PDF in the print dialog, landscape A4 without headers. Download progress saves one profile as JSON. Use Load progress on the welcome screen to restore it. Back up before clearing browser data or moving the files.",
+        ],
+        [
+          "So funktioniert das Spiel",
+          "Wähle Enter your name. Gib deinen Namen direkt ein oder wechsle zur मराठी keyboard und tippe die lateinischen Kürzel. Prüfe die Vorschau. Später kannst du deinen gespeicherten Namen wählen. Lass den Spieltab geöffnet und schließe die Anleitung, um zurückzukehren.",
+          "Tastaturbelegung",
+          "Verwende eine englische Tastaturbelegung. Groß- und Kleinschreibung zählen. Halte die Umschalttaste für Großbuchstaben gedrückt. Die Hinweise zeigen die vollständige Eingabe für jedes Zeichen oder jede Verbindung. Auf der Bildschirmtastatur wählst du zuerst einen Konsonanten und dann seine Form in der Zeile darunter. Selbstständige Vokale werden sofort eingefügt. 123 + zeigt Zahlen und weitere Zeichen.",
+          "Selbstständige Vokale",
+          "Konsonanten",
+          "Vokalzeichen",
+          "Wähle einen Konsonanten in der Tabelle, um seine Formen zu sehen. Ersetze das letzte a durch die passende Endung. Ergänze M für Anusvara, H für Visarga oder ~ für Chandrabindu. So bleiben kamala (कमल) und kaM (कं) eindeutig. Für आ steht Aa. Am Wortanfang geht auch aa.",
+          "Konsonantenverbindungen",
+          "Ersetze das letzte a eines Konsonanten durch einen Bindestrich, um ihn mit dem nächsten zu verbinden. Schreibe r- für ऱ्, r-- für das hochgestellte Reph (र्) und vor einem nachfolgenden r einen einfachen Bindestrich für Rakar. Verwende ksha und dnya als eigene Grundformen. Mehrdeutige Kürzel im Notizbuch kannst du mit einem Apostroph trennen. Er erscheint nicht im Ergebnis.",
+          "Ziffern und Satzzeichen",
+          "Ein mittiger Punkt bedeutet Leertaste, ein abgewinkelter Pfeil Eingabetaste. Ein Satzpunkt steht unten. Die Rücktaste nimmt einen richtigen Anschlag zurück. Bei einem Fehler bleibt der Cursor stehen. Esc pausiert das Spiel oder setzt es fort. Ein Fensterwechsel pausiert automatisch. Ton und Bewegung sind getrennt einstellbar.",
+          "Lernweg und Punkte",
+          "Jede der neun Stufen umfasst fünf Runden. Ab 80 % Genauigkeit öffnet sich die nächste Lektion. Ab 80 % gibt es einen Stern, ab 92 % zwei, bei 100 % drei. Pro Lektion bleibt dein bestes Ergebnis erhalten. Jede gewertete Runde zählt, auch bei Wiederholung. Multipliziere die verbleibenden richtigen Anschläge mit der Genauigkeit, runde auf eine ganze Zahl und addiere zehn Punkte pro Stern. Freies Üben schaltet keine Lektionen frei.",
+          "Tempo und Genauigkeit",
+          "Die Zeit läuft ab dem ersten Anschlag. Fünf verbleibende lateinische Anschläge ergeben ein Standardwort, einschließlich Leerzeichen und Satzzeichen. WPM misst Wörter pro aktiver Minute mit mindestens einer Sekunde pro Runde. Genauigkeit ist der Anteil richtiger Versuche. Die Rücktaste löscht keine Fehler. Fehler oder Rücktaste beenden die aktuelle Serie.",
+          "Tipps zum Üben",
+          "Übe täglich fünf Minuten. Blende die Hinweise erst ab 95 % Genauigkeit aus. Wiederhole unter Weak spots schwierige Zeichen. Probiere Sätze, Gedichte und Texte. Unter Words gibt es 10 oder 25 Wörter sowie Zeitläufe über 30, 60 oder 120 Sekunden. Custom eignet sich für eigenen Marathi-Text mit den Zeichen der Tabelle. Notebook ist ohne Wertung. Bei vollständiger Eingabe erscheint eine Vorschau. Kopiere den Text vor dem Abschluss. Nach einem Lesetext erscheint eine Aufnahme, falls vorhanden.",
+          "Fortschritt, Sicherung und PDF",
+          "Exit speichert die laufende Runde. Resume setzt sie fort. Eine andere Runde ersetzt sie nach Bestätigung. My progress zeigt abgeschlossene Runden. Wähle Certificate und im Druckdialog Als PDF speichern, A4 quer ohne Kopf- und Fußzeilen. Download progress sichert ein Profil als JSON. Mit Load progress auf der Startseite stellst du es wieder her. Sichere deine Daten vor dem Löschen von Browserdaten oder dem Verschieben der Dateien.",
+        ],
+        [
+          "खेळ कसा खेळायचा?",
+          "Enter your name निवडा. नाव थेट लिहा किंवा मराठी keyboard निवडून रोमन अक्षरांत टंकलेखन करा. दिसणारे नाव तपासा. पुढच्या वेळी जतन केलेले नाव निवडा. खेळाचे पान उघडे ठेवा. खेळात परतण्यासाठी हे पान बंद करा.",
+          "कळफलकाची मांडणी",
+          "इंग्रजी कळफलक वापरा. लहान आणि मोठ्या अक्षरांत फरक आहे. मोठे अक्षर लिहिताना Shift दाबून ठेवा. प्रत्येक अक्षराखाली किंवा जोडाक्षराखाली कोणत्या कळा दाबायच्या ते दिसते. पडद्यावर आधी व्यंजन निवडा. मग खालच्या ओळीत त्याचे हवे ते रूप निवडा. स्वतंत्र स्वर थेट लिहिता येतात. अंक आणि इतर चिन्हांसाठी 123 + निवडा.",
+          "स्वतंत्र स्वर",
+          "व्यंजने",
+          "स्वरचिन्हे",
+          "खालील तक्त्यात व्यंजन निवडले की त्याची चौदाखडी दिसेल. शेवटच्या a च्या जागी योग्य स्वराची खूण वापरा. अनुस्वारासाठी M, विसर्गासाठी H आणि चंद्रबिंदूसाठी ~ जोडा. त्यामुळे kamala (कमल) आणि kaM (कं) यांत फरक करता येतो. आ साठी Aa वापरा. शब्दाच्या सुरुवातीला aa सुद्धा चालते.",
+          "जोडाक्षरे",
+          "पहिल्या व्यंजनातील शेवटच्या a ऐवजी एक आडवी रेघ द्या. मग दुसरे व्यंजन लिहा. ऱ् साठी r- आणि रेफासाठी र् म्हणजे r-- वापरा. रकारासाठी आधीच्या व्यंजनानंतर एक रेघ देऊन र लिहा. क्ष आणि ज्ञ यांसाठी अनुक्रमे ksha आणि dnya वापरा. वहीत दोन अक्षरांच्या खुणांचा गोंधळ होत असेल तर त्यांच्यामध्ये एकेरी अवतरणचिन्ह (') द्या. ते मजकुरात दिसणार नाही.",
+          "अंक आणि विरामचिन्हे",
+          "दोन शब्दांमधील मधला ठिपका दिसला की Space दाबा. वळलेला बाण दिसला की Enter दाबा. पूर्णविराम खालच्या बाजूला दिसतो. Backspace दाबल्यास शेवटची बरोबर दाबलेली कळ मागे घेता येते. चूक झाल्यास कर्सर पुढे जात नाही. थांबण्यासाठी आणि पुन्हा सुरू करण्यासाठी Esc दाबा. दुसऱ्या खिडकीत गेल्यावर खेळ थांबतो. आवाज आणि हालचाल स्वतंत्रपणे बंद करता येतात.",
+          "टप्पे आणि गुण",
+          "नऊ टप्प्यांत प्रत्येकी पाच फेऱ्या आहेत. किमान ८०% अचूकता मिळाली की पुढचा धडा उघडतो. ८०% पासून एक तारा, ९२% पासून दोन तारे आणि १००% मिळाल्यास तीन तारे मिळतात. प्रत्येक धड्यातील सर्वाधिक तारे जतन होतात. बरोबर दाबलेल्या व मागे न घेतलेल्या कळांची संख्या अचूकतेच्या प्रमाणाने गुणा. जवळच्या पूर्णांकात उत्तर घेऊन प्रत्येक ताऱ्यासाठी दहा गुण जोडा. पुन्हा खेळल्यासही गुण मिळतात. मुक्त सरावाने पुढचा धडा उघडत नाही.",
+          "वेग आणि अचूकता",
+          "पहिली कळ दाबल्यावर वेळ मोजणे सुरू होते. पाच रोमन कळांचा एक प्रमाणित शब्द धरला जातो. यात मोकळ्या जागा आणि विरामचिन्हे मोजली जातात. मागे घेतलेल्या कळा वगळल्या जातात. WPM म्हणजे दर मिनिटाला लिहिलेले शब्द. फेरीसाठी किमान एक सेकंद धरला जातो. एकूण प्रयत्नांपैकी योग्य प्रयत्नांचे प्रमाण म्हणजे अचूकता. Backspace मुळे चुका पुसल्या जात नाहीत. चूक झाल्यास किंवा कळ मागे घेतल्यास सलग बरोबर कळांची मोजणी नव्याने सुरू होते.",
+          "सराव कसा करावा?",
+          "दररोज पाच मिनिटे सराव करा. ९५% अचूकता मिळाल्यावर खुणा लपवून पाहा. Weak spots मध्ये चुकलेल्या अक्षरांचा सराव करा. मग वाक्ये, कविता किंवा उतारे निवडा. Words मध्ये १० किंवा २५ शब्द तसेच ३०, ६० किंवा १२० सेकंदांच्या फेऱ्या आहेत. Custom मध्ये तक्त्यातील चिन्हे वापरून स्वतःचा मराठी मजकूर द्या. Notebook ही गुण न देणारी वही आहे. अक्षर पूर्ण झाल्यावर मजकूर दिसतो. फेरी संपवण्याआधी त्याची प्रत घ्या. उतारा पूर्ण झाल्यावर ध्वनिमुद्रण उपलब्ध असल्यास ऐकता येईल.",
+          "प्रगती, प्रत आणि प्रमाणपत्र",
+          "Exit निवडल्यावर अपूर्ण फेरी जतन होते. Resume निवडून ती पुढे खेळा. दुसरी फेरी सुरू करण्यापूर्वी जुनी फेरी बदलण्याची संमती विचारली जाते. My progress मध्ये पूर्ण झालेल्या फेऱ्या दिसतात. Certificate निवडा. छपाईच्या पर्यायांत Save as PDF आणि आडवा A4 कागद निवडा. वरचे आणि खालचे छापील तपशील बंद ठेवा. Download progress ने एका खेळाडूची JSON प्रत मिळते. सुरुवातीच्या पानावर Load progress निवडून ती परत आणा. ब्राउझरमधील माहिती पुसण्याआधी किंवा खेळाच्या फाइल हलवण्याआधी प्रत घ्या.",
+        ],
+      ];
+      function chart(pairs, clickable = false) {
+        return (
+          '<div class="grid">' +
+          pairs
+            .map(
+              ([g, k], i) =>
+                "<" +
+                (clickable ? 'button onclick="formsFor(' + i + ')"' : "div") +
+                ' class="tile row" style="padding:8px 14px;justify-content:space-between"><b class="mr">' +
+                g +
+                "</b><code>" +
+                k +
+                "</code></" +
+                (clickable ? "button" : "div") +
+                ">",
+            )
+            .join("") +
+          "</div>"
+        );
+      }
+      function formsFor(i) {
+        document.getElementById("forms").innerHTML = chart(
+          forms.map((f, j) => [letters[i] + f, stems[i] + endings[j]]),
+        );
+      }
+      function guide(i) {
+        const t = guides[i],
+          part = (j) => "<h2>" + t[j] + "</h2><p>" + t[j + 1] + "</p>";
+        document.documentElement.lang = ["en", "de", "mr"][i];
+        document.querySelectorAll("nav button").forEach((b, j) => (b.className = i === j ? "selected" : ""));
+        document.getElementById("guide").innerHTML =
+          "<h1>" +
+          t[0] +
+          "</h1><p>" +
+          t[1] +
+          "</p>" +
+          part(2) +
+          "<h2>" +
+          t[4] +
+          "</h2>" +
+          chart(vowels.map((x, j) => [x, caps[j]])) +
+          "<h2>" +
+          t[5] +
+          "</h2>" +
+          chart(
+            letters.map((x, j) => [x, stems[j] + "a"]),
+            true,
+          ) +
+          part(6) +
+          '<section id="forms"></section>' +
+          part(8) +
+          chart(
+            ["घड्या", "खऱ्या", "आर्या", "प्रकाश", "ज्ञान", "कृपा", "संध्याकाळ", "दुःख", "बँक"].map((g) => [
+              g,
+              spell(g),
+            ]),
+          ) +
+          part(10) +
+          chart([...dict].filter(([k]) => !/[a-zA-Z\s]/.test(k)).map(([k, g]) => [g, k])) +
+          part(12) +
+          part(14) +
+          part(16) +
+          part(18);
+        formsFor(0);
+      }
+      guide(0);
+    </script>
+  </body>
+</html>
