@@ -8,6 +8,12 @@ function silhouette(c,model,color){
    c.save();c.translate(x,150+y);c.scale(.25,-.25);
    c.fill(new Path2D(outlines[id]));c.restore();
  }
+ // The schoolbook क joins the left curve to the stem across Noto's small gap.
+ if(/^क(?!्)/.test(model.glyph)){
+   c.restore();
+   pathInk(c,model.lines[0].slice(0,17),color,18*model.scale);
+   return;
+ }
  c.restore();
 }
 function dot(c,p,r,color){
@@ -58,9 +64,13 @@ function displayStep(index){
    const selected=index===i;
    const color=selected?accentInk:navy;
    pathInk(mini,line,color,selected?10:5,selected?[]:[7,12]);
-   direction(mini,line,color,21);
+   const loop=i===0 && /^[रस]/.test(template.glyph);
+   direction(mini,line,color,21,loop ? .25 : .61);
+   if(loop)direction(mini,line,color,21,.82);
    pathInk(guideCtx,line,selected?accentInk:'#885e44',selected?5:3,[2,11]);
-   if(selected){dot(guideCtx,line[0],10,accentInk);direction(guideCtx,line,accentInk,14)}
+   if(selected && i===2 && /^क(?!्)/.test(template.glyph))direction(guideCtx,line,accentInk,14,.14);
+   if(selected){dot(guideCtx,line[0],10,accentInk);direction(guideCtx,line,accentInk,14,loop ? .25 : .61)}
+   if(selected && loop)direction(guideCtx,line,accentInk,14,.82);
  });
  numbered(mini,lines,index);
 
