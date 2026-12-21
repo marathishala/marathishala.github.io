@@ -1,0 +1,98 @@
+const mini=document.getElementById('sequence').getContext('2d');
+const teal='#005b55',navy='#43291e',accentInk='#aa3300';
+let previewFrame=0,shown=-1,playing=false;
+function silhouette(c,model,color){
+ c.save();c.translate(model.ox,model.oy);c.scale(model.scale,model.scale);
+ c.fillStyle=color;
+ for(const [id,x,y] of model.parts){
+   c.save();c.translate(x,150+y);c.scale(.25,-.25);
+   c.fill(new Path2D(outlines[id]));c.restore();
+ }
+ c.restore();
+}
+function dot(c,p,r,color){
+ c.beginPath();c.arc(p.x,p.y,r,0,Math.PI*2);c.fillStyle=color;c.fill();
+}
+function pathInk(c,line,color,width,dash=[]){
+ if(line.length===1){dot(c,line[0],width*1.6,color);return}
+ c.beginPath();c.lineCap='round';c.lineJoin='round';c.lineWidth=width;c.strokeStyle=color;
+ c.setLineDash(dash);c.moveTo(line[0].x,line[0].y);
+ for(let i=1;i<line.length;i++)c.lineTo(line[i].x,line[i].y);
+ c.stroke();c.setLineDash([]);
+}
+function direction(c,line,color,size,ratio=.61){
+ if(line.length<6)return;
+ const i=Math.floor(line.length*ratio),a=line[i-2],b=line[Math.min(i+2,line.length-1)];
+ c.save();c.translate(line[i].x,line[i].y);c.rotate(Math.atan2(b.y-a.y,b.x-a.x));
+ pathInk(c,[{x:-size*.55,y:-size*.68},{x:size*.38,y:0},{x:-size*.55,y:size*.68}],color,size*.36);
+ c.restore();
+}
+function numbered(c,lines,active){
+ const placed=[];
+ lines.forEach((line,i)=>{
+   const p=line[0],color=i===active?accentInk:navy;
+   let best=p,cost=Infinity;
+   for(let r=0;r<=108;r+=12)for(let k=0;k<16;k++){
+     const x=p.x+r*Math.cos(k*Math.PI/8),y=p.y+r*Math.sin(k*Math.PI/8),q={x,y};
+     if(y<34||y>526||x<125||x>775||placed.some(v=>dist(v,q)<66))continue;
+     let penalty=r;
+     for(const l of lines){
+       if(l!==line && dist(l[0],q)<59)penalty+=130;
+       if(l.length>=6&&dist(l[Math.floor(l.length*.61)],q)<45)penalty+=95;
+     }
+     if(penalty<cost){best=q;cost=penalty}
+   }
+   placed.push(best);
+   if(dist(best,p)>31){pathInk(c,[p,best],color,4);dot(c,p,6,color)}
+   dot(c,best,32,'#fff');dot(c,best,28,color);
+   c.textAlign='center';c.textBaseline='middle';c.font='bold 38px sans-serif';c.fillStyle='white';c.fillText(String(i+1),best.x,best.y+2);
+ });
+}
+function displayStep(index){
+ const lines=template.lines;
+ mini.clearRect(0,0,900,560);
+ silhouette(mini,template,'#f6cfaa');
+ guideCtx.clearRect(0,0,W,H);
+ silhouette(guideCtx,template,'#ffe3c8');
+ lines.forEach((line,i)=>{
+   const selected=index===i;
+   const color=selected?accentInk:navy;
+   pathInk(mini,line,color,selected?10:5,selected?[]:[7,12]);
+   direction(mini,line,color,21);
+   pathInk(guideCtx,line,selected?accentInk:'#885e44',selected?5:3,[2,11]);
+   if(selected){dot(guideCtx,line[0],10,accentInk);direction(guideCtx,line,accentInk,14)}
+ });
+ numbered(mini,lines,index);
+
+ const n=toDevanagariNumber;
+ $('stage').textContent=index===lines.length?'पूर्ण ✓':n(index+1)+' / '+n(lines.length);
+ $('board-instruction').textContent=index===lines.length?'सगळ्या रेघा झाल्या':index>=template.head?'शिरोरेषा डावीकडून उजवीकडे काढा':lines[index].length===1?'ठिपका द्या':'केशरी ठिपक्यापासून बाणाच्या दिशेने गिरवा';
+ shown=index;
+}
+function stopPreview(){
+ cancelAnimationFrame(previewFrame);playing=false;
+ $('play').textContent='▶ क्रम पाहा';
+}
+function renderGuide(){
+ stopPreview();
+ const form=currentForm();
+ template=makeLesson(LETTERS[currentIndex].ch,form.glyph,form.mark);
+ displayStep(0);
+}
+function replay(){
+ if(playing){stopPreview();displayStep(latestMetrics.progress||0);return}
+ shown=-1;playing=true;$('play').textContent='■ थांबा';
+ let i=0,start=performance.now();
+ function frame(now){
+   const line=template.lines[i],f=(now-start)/(530+line.length*6);
+   if(shown!==i||f<.04)displayStep(i);
+   const prefix=line.slice(0,Math.max(1,Math.ceil(f*line.length)));
+   pathInk(guideCtx,prefix,teal,10);
+   dot(guideCtx,prefix.at(-1),7,teal);
+   if(f>1.28){i++;start=now}
+   if(i<template.lines.length)previewFrame=requestAnimationFrame(frame);
+   else {stopPreview();displayStep(latestMetrics.progress||0)}
+ }
+ previewFrame=requestAnimationFrame(frame);
+}
+document.getElementById('play').addEventListener('click',replay);

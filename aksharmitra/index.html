@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="app-shell" id="app-shell">
+  <div class="app-shell" id="app-shell" inert>
     <header class="topbar">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">अ</div>
@@ -22,7 +22,7 @@
         </div>
       </div>
       <div class="student-chip" id="student-chip" aria-live="polite">विद्यार्थी: —</div>
-      <div class="credits"> Design by Sagar Kale · Implementation by ChatGPT (OpenAI, 2026) <br> &copy; 2026 Marathi Shala Austria </div>
+      <div class="credits"> Design by Sagar Kale · Implementation by ChatGPT Astra (OpenAI, 2026) <br> &copy; 2026 Marathi Shala Austria </div>
       <div class="header-progress">
         <div class="progress-copy"><span id="progress-label">० / ५१९ रूपे पूर्ण</span><span id="progress-percent">०%</span></div>
         <div class="progress-track" aria-label="अक्षरांचा सराव"><div class="progress-fill" id="progress-fill"></div></div>
@@ -34,14 +34,7 @@
     </header>
 
     <main class="main-layout">
-      <aside class="library-panel">
-        <div class="panel-heading">
-          <div>
-            <p class="eyebrow">माझी अक्षरपाटी</p>
-            <h1>अक्षरे निवडा</h1>
-          </div>
-          <span class="tiny-star" aria-hidden="true">✦</span>
-        </div>
+      <aside class="lesson-side-panel">
         <div class="letter-picker-anchor">
           <button class="letter-picker-toggle" id="letter-picker-toggle" type="button" aria-expanded="false" aria-controls="letter-picker">
             <span id="letter-picker-toggle-label">मुळाक्षरे निवडा</span><span class="picker-toggle-count">५१</span><span class="picker-chevron" aria-hidden="true">⌄</span>
@@ -50,16 +43,10 @@
           <div class="letter-grid" id="letter-grid" aria-label="मुळाक्षरे — वर्णक्रमानुसार"></div>
           <div class="library-legend">
             <span><i class="legend-dot done"></i> चौदाखडी पूर्ण</span>
-            <span><i class="legend-dot pending"></i> सराव बाकी</span>
+            <span><i class="legend-dot pending"></i> सराव बाकी</span><button id="dismiss-picker" type="button">बंद करा ×</button>
           </div>
         </div>
         </div>
-      </aside>
-
-      <section class="practice-panel" aria-labelledby="lesson-title">
-        <div class="practice-card">
-          <div class="practice-layout">
-            <aside class="lesson-side-panel" aria-label="सध्याचा अक्षरधडा">
               <div class="lesson-heading">
                 <div class="lesson-title-wrap">
                   <p class="eyebrow" id="lesson-category">स्वर • धडा १ / १५</p>
@@ -73,28 +60,18 @@
                 </div>
               </div>
 
-              <div class="total-points-banner" aria-live="polite">
-                <div class="total-points-label">
-                  <span lang="mr">आतापर्यंत मिळवलेले एकूण गुण</span>
-                  <span lang="en">Total Points Earned</span>
-                </div>
-                <strong id="total-points-earned">०.०</strong>
-              </div>
-              <div class="feedback-row" aria-live="polite">
-                <div class="feedback-message" id="feedback-message"><span class="feedback-icon">🌱</span><span>हळूवार लिहा. प्रत्येक वळण नीट गिरवा!</span></div>
-                <div class="feedback-score" id="feedback-score"></div>
-              </div>
+        <div class="guide-label"><strong>लेखनक्रम</strong><span id="stage"></span></div>
+        <div class="diagram"><canvas id="sequence" width="900" height="560" aria-label="रेघांचा क्रम व दिशा"></canvas></div>
+        <button id="play" type="button">▶ क्रम पाहा</button>
+        <div class="total-points-banner"><span>एकूण गुण <small>Total Points</small></span><strong id="total-points-earned">०.०</strong></div>
               <div class="bottom-actions">
                 <button class="nav-button" id="prev-button" type="button">← मागील रूप</button>
-                <button class="next-button" id="next-button" type="button">पुढील रूप · गुण जतन करा →</button>
+                <button class="next-button" id="next-button" type="button">पुढील रूप →</button>
               </div>
             </aside>
 
             <div class="board-stage">
-              <div class="board-topline">
-                <div class="board-instruction"><span class="instruction-dot"></span><span id="board-instruction">अक्षराच्या ठिपक्यांवरून अ गिरवा.</span></div>
-              </div>
-              <div class="board-score-row" aria-live="polite">
+              <div class="board-score-row">
                 <div class="live-metrics">
                   <div class="metric-chip timer-chip"><span class="metric-label">वेळ</span><strong id="timer-display">००:००</strong></div>
                   <div class="metric-chip score-chip"><span class="metric-label">स्मार्ट गुण</span><strong><span id="live-score">०.०</span><small> / १०</small></strong></div>
@@ -103,59 +80,30 @@
                   <div class="score-part"><span>आकार-जुळणी</span><strong id="match-score">०.० / ७</strong></div>
                   <div class="score-part"><span>वेळेचे गुण</span><strong id="time-score">३.० / ३</strong></div>
                   <div class="match-track"><div id="match-fill"></div></div>
-                  <p id="score-hint">आकार जुळल्यावर आकार-जुळणीचे किमान ६ गुण; अधिक अचूक गिरवणीसाठी आणखी १ गुण मिळू शकतो.</p>
                 </div>
               </div>
               <div class="canvas-wrap" id="canvas-wrap">
                 <canvas id="guide-canvas" width="900" height="560" aria-hidden="true"></canvas>
                 <canvas id="draw-canvas" width="900" height="560" aria-label="मराठी अक्षर गिरवण्यासाठी लेखन फलक"></canvas>
-                <div class="canvas-corner-note" id="canvas-note">मुख्य आकृतीपासून सुरुवात करा</div>
               </div>
               <div class="board-bottomline">
-                <div class="stroke-steps" aria-label="लेखनाच्या सूचना">
-                  <div class="step-item"><span class="step-number step-one">१</span><span>आकृती / वळण</span></div>
-                  <span class="step-arrow">›</span>
-                  <div class="step-item"><span class="step-number step-two">२</span><span>दांडी / तपशील</span></div>
-                  <span class="step-arrow">›</span>
-                  <div class="step-item"><span class="step-number step-three">३</span><span>शिरोरेषा शेवटी</span></div>
-                </div>
+                <div class="notes"><b id="board-instruction"></b><span id="feedback-message" role="status"></span></div>
                 <div class="board-controls">
                   <button class="secondary-button" id="undo-button" type="button">↶ मागे</button>
-                  <button class="clear-button" id="clear-button" type="button">पुसा व वेळ पुन्हा सुरू करा</button>
+                  <button class="clear-button" id="clear-button" type="button">पुसा</button>
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-
-        <div class="teacher-note">
-          <span class="teacher-note-icon">💡</span>
-          <p><strong>लेखनाचा सोपा क्रम:</strong> <b>१. आकृती / वळण</b> म्हणजे अक्षराचा मुख्य गोल, वक्र किंवा आकार. <b>२. दांडी / तपशील</b> म्हणजे सरळ रेघ, लहान खूण किंवा मात्रा. <b>३. शिरोरेषा</b> म्हणजे वरची आडवी रेघ — जिथे लागू असेल तिथे ती शेवटी डावीकडून उजवीकडे काढा. हा सुरुवातीचा मार्गदर्शक क्रम आहे; प्रत्येक अक्षराचे बारकावे शिक्षकांनुसार बदलू शकतात.</p>
-        </div>
-      </section>
     </main>
 
-    <footer class="app-footer">
-      <span>अक्षरमित्र डेमो</span>
-      <span>प्रत्येक विद्यार्थ्याची प्रगती या ब्राउझरमध्ये जतन होते</span>
-    </footer>
+    <div id="score-hint" hidden></div>
   </div>
 
   <!-- First-run / student picker -->
   <div class="overlay welcome-overlay" id="welcome-screen" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
     <div class="welcome-card">
       <div class="welcome-brand"><span class="brand-mark">अ</span><span>अक्षरमित्र</span></div>
-      <h1 id="welcome-title">मराठी अक्षरलेखनाचा सराव सुरू करूया!</h1>
-      <section class="parent-instructions">
-        <h2>पालकांसाठी — सराव कसा होईल?</h2>
-        <ol>
-          <li><b>आकृती / वळण:</b> आधी अक्षराचा मुख्य आकार, गोल किंवा वक्र भाग गिरवा.</li>
-          <li><b>दांडी / तपशील:</b> मग सरळ रेघा, लहान खुणा आणि मात्रा लिहा.</li>
-          <li><b>शिरोरेषा:</b> लागू असल्यास वरची आडवी रेघ शेवटी डावीकडून उजवीकडे काढा.</li>
-        </ol>
-        <p>स्वरांचा एकेक सराव होईल. प्रत्येक व्यंजन निवडल्यावर त्याची चौदाखडी — अ, आ, इ, ई, उ, ऊ, ए, ॲ, ऐ, ओ, ऑ, औ, अं, अः — क्रमाने येईल. सुरुवातीला मुळाक्षरे व चौदाखडी ठरलेल्या क्रमाने शिकवली जातील; सर्व रूपांना सकारात्मक गुण मिळाल्यावर कमी सरासरी गुण असलेली रूपे आधी येतील. बाजूचे “मुळाक्षरे निवडा” उघडून एखादे अक्षर निवडल्यास त्याची संपूर्ण चौदाखडी पुन्हा क्रमाने करता येईल.</p>
-        <p class="scoring-explainer">प्रत्येक मान्य झालेल्या गिरवण्याला <b>आकार-जुळणीसाठी ६ ते ७</b> आणि <b>वेगासाठी ३</b> असे एकूण <b>१० पैकी गुण</b> मिळतात. आकार-जुळणीतील शेवटचा १ गुण अधिक अचूक गिरवणीसाठी हळूहळू वाढतो. ‘पुसा’ दाबल्यास रेषा पुसली जातात आणि वेळ पुन्हा सुरू होतो.</p>
-      </section>
+      <h1 id="welcome-title">चला, अक्षरे गिरवूया!</h1>
       <section class="student-picker">
         <h2>विद्यार्थी निवडा</h2>
         <div id="saved-children" class="saved-children"></div>
@@ -168,9 +116,19 @@
           <p class="welcome-error" id="welcome-error" role="alert"></p>
         </div>
       </section>
-      <p class="privacy-note">नावे, प्रयत्न आणि गुण फक्त या उपकरणाच्या ब्राउझरमध्ये साठवले जातात; ते कुठल्याही सर्व्हरवर पाठवले जात नाहीत.</p>
+      <section class="parent-instructions">
+        <h2>पालकांसाठी</h2>
+        <ol>
+          <li>‘क्रम पाहा’ दाबा. क्रमांक आणि बाण पाहून केशरी ठिपक्यापासून गिरवा.</li>
+          <li>आधी अक्षराची वळणे व दांडी, मग काना, मात्रा, वेलांटी किंवा इतर खुणा लिहा. शेवटी शिरोरेषा डावीकडून उजवीकडे काढा.</li>
+          <li>अचूकतेसाठी ७ आणि वेळेसाठी ३ गुण मिळू शकतात. चूक झाल्यास ‘मागे’ दाबा. ‘पुसा’ दाबल्यावर वेळही शून्य होते.</li>
+          <li>‘पुढील रूप’ दाबल्यावर दिसणारे गुण (शून्यसुद्धा) जतन होतात. सर्व ५१९ रूपांना गुण मिळाल्यावर कमी सरासरीची रूपे आधी येतात. व्यंजन निवडल्यास त्याची चौदाखडी क्रमाने येते.</li>
+        </ol>
+      </section>
+      <p class="privacy-note">नावे आणि गुण फक्त या ब्राउझरमध्ये जतन होतात.</p>
       <p class="privacy-policy-link"><a href="privacy.html" target="_blank" rel="noopener noreferrer">गोपनीयता धोरण / Privacy Policy</a></p>
-      <p class="font-privacy-note">Noto Sans Devanagari फॉन्ट Google Fonts CDN वरून लोड होतो. फॉन्ट मागवताना ब्राउझर Google शी जोडला जातो; या विनंतीसाठी Google ची <a href="https://fonts.google.com/faq" target="_blank" rel="noopener noreferrer">Google Fonts गोपनीयता माहिती</a> आणि <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a> लागू होतात.</p>
+      <p class="font-privacy-note">Google Fonts CDN · <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a></p>
+      <div class="credits">Design by Sagar Kale · Implementation by ChatGPT (OpenAI, 2026) · © 2026 Marathi Shala Austria</div>
     </div>
   </div>
 
@@ -203,6 +161,11 @@
     </div>
   </div>
 
+  <script src="outlines.js"></script>
+  <script src="paths.js"></script>
+  <script src="score.js"></script>
+  <script src="guide.js"></script>
   <script src="app.js"></script>
+
 </body>
 </html>

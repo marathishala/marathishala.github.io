@@ -95,14 +95,11 @@ function formsFor(letter) {
 }
 const TOTAL_LESSONS = LETTERS.reduce((sum, letter) => sum + formsFor(letter).length, 0);
 const ALL_LESSONS = LETTERS.flatMap((letter, letterIndex) => formsFor(letter).map((form, formIndex) => ({ letterIndex, formIndex, formId: form.id })));
-const DEV_FONT = '600 430px "Noto Sans Devanagari", "Nirmala UI", "Mangal", sans-serif';
 const W = 900;
 const H = 560;
 const CHILDREN_INDEX_KEY = 'akshar-mitra:children:v3';
 const PROFILE_PREFIX = 'akshar-mitra:profile:v3:';
 const TIMER_BONUS_WINDOW_MS = 90_000; // Full 3 points at the start; decreases to zero over 90 seconds.
-const GLYPH_VERTICAL_SHIFT = 2 * 36; // Move the guide down by two 36px grid units.
-
 const $ = (id) => document.getElementById(id);
 const grid = $('letter-grid');
 const guideCanvas = $('guide-canvas');
@@ -192,7 +189,7 @@ function saveActiveProfile() {
     }
     return true;
   } catch (_) {
-    $('score-hint').textContent = 'या ब्राउझरमध्ये साठवण उपलब्ध नाही; गुण जतन होऊ शकले नाहीत.';
+    $('score-hint').hidden=false; $('score-hint').textContent = 'या ब्राउझरमध्ये साठवण उपलब्ध नाही; गुण जतन होऊ शकले नाहीत.';
     return false;
   }
 }
@@ -288,7 +285,7 @@ function totalPointsEarned() {
 
 function updateProgress() {
   const count = completedCount();
-  const pct = Math.round((count / TOTAL_LESSONS) * 100);
+  const pct = Math.floor((count / TOTAL_LESSONS) * 100);
   $('progress-label').textContent = `${toDevanagariNumber(count)} / ${toDevanagariNumber(TOTAL_LESSONS)} रूपे पूर्ण`;
   $('progress-percent').textContent = `${toDevanagariNumber(pct)}%`;
   $('progress-fill').style.width = `${pct}%`;
@@ -339,7 +336,7 @@ function setLetterPicker(expanded) {
 function startLessonTimer() {
   timerPausedAt = 0;
   certificatePausedTimer = false;
-  timerStartedAt = performance.now();
+  timerStartedAt = 0;
   updateLiveScore();
 }
 
@@ -385,7 +382,6 @@ function renderLesson() {
   const letter = LETTERS[currentIndex];
   const forms = formsFor(letter);
   const form = currentForm();
-  const aggregate = statsFor(letter);
   const stats = currentFormStats();
   const done = stats.totalScore > 0;
   const sequenceLabel = letter.group === 'swar'
@@ -397,13 +393,8 @@ function renderLesson() {
   $('lesson-pronunciation').textContent = letter.group === 'swar'
     ? `${letter.roman} · ${letter.word}`
     : `${letter.ch} + ${form.vowel} = ${form.glyph} · ${form.name}`;
-  $('completion-pill').textContent = done ? `पूर्ण ✓ • सरासरी ${formatOne(stats.averageScore)}` : 'गुण मिळवायचे आहेत';
+  $('completion-pill').textContent = done ? `पूर्ण ✓ • सरासरी ${formatOne(stats.averageScore)}` : (stats.attempts ? 'पुन्हा गिरवा' : 'नवीन रूप');
   $('completion-pill').classList.toggle('done', done);
-  $('board-instruction').textContent = `अक्षराच्या ठिपक्यांवरून ${form.glyph} गिरवा.`;
-  $('canvas-note').textContent = 'मुख्य आकृतीपासून सुरुवात करा';
-  $('feedback-message').className = 'feedback-message';
-  $('feedback-message').innerHTML = '<span class="feedback-icon">🌱</span><span>हळूवार लिहा. प्रत्येक वळण नीट गिरवा!</span>';
-  $('feedback-score').textContent = stats.attempts ? `या रूपाचे प्रयत्न: ${toDevanagariNumber(stats.attempts)} • सरासरी: ${formatOne(stats.averageScore)}` : '';
   $('prev-button').disabled = lessonPosition(currentIndex, currentFormIndex) === 0;
   renderGrid();
   renderGuide();
@@ -411,342 +402,14 @@ function renderLesson() {
   updateLiveScore();
 }
 
-function clearDrawing(showMessage = true) {
-  strokes = [];
-  currentStroke = null;
-  isDrawing = false;
-  drawCtx.clearRect(0, 0, W, H);
-  latestMetrics = emptyMetrics();
-  metricsDirty = true;
-  startLessonTimer();
-  if (showMessage) {
-    $('feedback-message').className = 'feedback-message';
-    $('feedback-message').innerHTML = '<span class="feedback-icon">🧼</span><span>फलक पुसला. वेळ पुन्हा सुरू झाली — नव्याने गिरवा!</span>';
-    $('feedback-score').textContent = '';
-  }
+function clearDrawing(){
+  stopPreview();
+  strokes=[];currentStroke=null;isDrawing=false;
+  drawCtx.clearRect(0,0,W,H);
+  latestMetrics=emptyMetrics();metricsDirty=false;
+  displayStep(0);startLessonTimer();
 }
-
-function renderGuide() {
-  guideCtx.clearRect(0, 0, W, H);
-  const glyph = currentForm().glyph;
-  const temp = document.createElement('canvas');
-  temp.width = W;
-  temp.height = H;
-  const ctx = temp.getContext('2d', { willReadFrequently: true });
-  ctx.clearRect(0, 0, W, H);
-  ctx.font = DEV_FONT;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#000000';
-  ctx.fillText(glyph, W / 2, H / 2 + 5 + GLYPH_VERTICAL_SHIFT);
-
-  const image = ctx.getImageData(0, 0, W, H);
-  const alpha = image.data;
-  const mask = new Uint8Array(W * H);
-  let minX = W, minY = H, maxX = 0, maxY = 0;
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      const a = alpha[(y * W + x) * 4 + 3];
-      if (a > 75) {
-        mask[y * W + x] = 1;
-        if (x < minX) minX = x;
-        if (x > maxX) maxX = x;
-        if (y < minY) minY = y;
-        if (y > maxY) maxY = y;
-      }
-    }
-  }
-  if (maxX <= minX || maxY <= minY) {
-    template = { points: [], bounds: null, headline: null };
-    return;
-  }
-
-  const skeleton = thinMask(mask, W, H, { minX, minY, maxX, maxY });
-  const points = [];
-  // Sample the centreline at a useful density; a lower count keeps checking fast on tablets.
-  let tick = 0;
-  for (let y = 0; y < skeleton.height; y++) {
-    for (let x = 0; x < skeleton.width; x++) {
-      if (skeleton.data[y * skeleton.width + x]) {
-        tick++;
-        if (tick % 2 === 0) points.push({ x: x + skeleton.offsetX, y: y + skeleton.offsetY });
-      }
-    }
-  }
-  const headline = detectHeadline(mask, W, H, { minX, minY, maxX, maxY });
-  template = { points, bounds: { minX, minY, maxX, maxY }, headline };
-
-  // A soft Devanagari glyph silhouette stays visible underneath the dotted centreline.
-  {
-    guideCtx.save();
-    guideCtx.font = DEV_FONT;
-    guideCtx.textAlign = 'center';
-    guideCtx.textBaseline = 'middle';
-    guideCtx.fillStyle = 'rgba(95, 119, 145, .10)';
-    guideCtx.fillText(glyph, W / 2, H / 2 + 5 + GLYPH_VERTICAL_SHIFT);
-    guideCtx.setLineDash([5, 8]);
-    guideCtx.lineWidth = 2;
-    guideCtx.strokeStyle = 'rgba(116, 139, 162, .46)';
-    guideCtx.strokeText(glyph, W / 2, H / 2 + 5 + GLYPH_VERTICAL_SHIFT);
-    guideCtx.setLineDash([]);
-    guideCtx.fillStyle = 'rgba(111, 132, 153, .52)';
-    for (let i = 0; i < points.length; i += 3) {
-      guideCtx.beginPath();
-      guideCtx.arc(points[i].x, points[i].y, 2.1, 0, Math.PI * 2);
-      guideCtx.fill();
-    }
-    if (headline) drawHeadlineArrow(guideCtx, headline);
-    guideCtx.restore();
-  }
-}
-
-
-function thinMask(source, width, height, bounds) {
-  // Zhang-Suen thinning on the glyph's cropped bounding box keeps this responsive on tablets.
-  const offsetX = Math.max(1, bounds.minX - 3);
-  const offsetY = Math.max(1, bounds.minY - 3);
-  const endX = Math.min(width - 2, bounds.maxX + 3);
-  const endY = Math.min(height - 2, bounds.maxY + 3);
-  const cropWidth = endX - offsetX + 1;
-  const cropHeight = endY - offsetY + 1;
-  const data = new Uint8Array(cropWidth * cropHeight);
-  for (let y = 0; y < cropHeight; y++) {
-    const sourceStart = (offsetY + y) * width + offsetX;
-    data.set(source.subarray(sourceStart, sourceStart + cropWidth), y * cropWidth);
-  }
-  let changed = true;
-  let iterations = 0;
-  while (changed && iterations < 32) {
-    changed = false;
-    iterations++;
-    for (let phase = 0; phase < 2; phase++) {
-      const remove = [];
-      for (let y = 1; y < cropHeight - 1; y++) {
-        for (let x = 1; x < cropWidth - 1; x++) {
-          const idx = y * cropWidth + x;
-          if (!data[idx]) continue;
-          const p2 = data[(y - 1) * cropWidth + x];
-          const p3 = data[(y - 1) * cropWidth + x + 1];
-          const p4 = data[y * cropWidth + x + 1];
-          const p5 = data[(y + 1) * cropWidth + x + 1];
-          const p6 = data[(y + 1) * cropWidth + x];
-          const p7 = data[(y + 1) * cropWidth + x - 1];
-          const p8 = data[y * cropWidth + x - 1];
-          const p9 = data[(y - 1) * cropWidth + x - 1];
-          const neighbours = p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9;
-          if (neighbours < 2 || neighbours > 6) continue;
-          const seq = [p2, p3, p4, p5, p6, p7, p8, p9, p2];
-          let transitions = 0;
-          for (let k = 0; k < 8; k++) if (seq[k] === 0 && seq[k + 1] === 1) transitions++;
-          if (transitions !== 1) continue;
-          const c1 = phase === 0 ? p2 * p4 * p6 : p2 * p4 * p8;
-          const c2 = phase === 0 ? p4 * p6 * p8 : p2 * p6 * p8;
-          if (c1 === 0 && c2 === 0) remove.push(idx);
-        }
-      }
-      if (remove.length) {
-        for (const idx of remove) data[idx] = 0;
-        changed = true;
-      }
-    }
-  }
-  return { data, width: cropWidth, height: cropHeight, offsetX, offsetY };
-}
-
-function detectHeadline(mask, width, height, bounds) {
-  const { minX, minY, maxX, maxY } = bounds;
-  const span = maxX - minX + 1;
-  const topLimit = minY + Math.floor((maxY - minY) * 0.40);
-  let best = null;
-  for (let y = minY; y <= topLimit; y++) {
-    let runStart = -1;
-    let longestStart = -1;
-    let longestEnd = -1;
-    for (let x = minX; x <= maxX + 1; x++) {
-      const occupied = x <= maxX && mask[y * width + x] === 1;
-      if (occupied && runStart < 0) runStart = x;
-      if ((!occupied || x === maxX + 1) && runStart >= 0) {
-        if (x - runStart > longestEnd - longestStart) { longestStart = runStart; longestEnd = x - 1; }
-        runStart = -1;
-      }
-    }
-    const run = longestEnd - longestStart + 1;
-    if (run >= span * 0.28 && (!best || run > best.length)) {
-      best = { x1: longestStart, x2: longestEnd, y, length: run };
-    }
-  }
-  if (!best) return null;
-  // Use a modest band around the long horizontal headline, not the entire upper diacritic region.
-  return { x1: best.x1, x2: best.x2, y: best.y, tolerance: 13 };
-}
-
-function drawHeadlineArrow(ctx, line) {
-  const x1 = line.x1 + 8;
-  const x2 = line.x2 - 8;
-  const y = Math.max(28, line.y - 20);
-  if (x2 - x1 < 24) return;
-  ctx.save();
-  ctx.strokeStyle = 'rgba(221, 139, 70, .8)';
-  ctx.fillStyle = 'rgba(221, 139, 70, .9)';
-  ctx.lineWidth = 3;
-  ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x2 - 9, y - 6); ctx.lineTo(x2, y); ctx.lineTo(x2 - 9, y + 6); ctx.stroke();
-  ctx.font = '700 17px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('३', (x1 + x2) / 2, y - 12);
-  ctx.restore();
-}
-
-function interpolateStrokes() {
-  const output = [];
-  for (const stroke of strokes) {
-    if (!stroke.length) continue;
-    if (stroke.length === 1) { output.push({ x: stroke[0].x, y: stroke[0].y }); continue; }
-    for (let i = 1; i < stroke.length; i++) {
-      const a = stroke[i - 1];
-      const b = stroke[i];
-      const distance = Math.hypot(b.x - a.x, b.y - a.y);
-      const steps = Math.max(1, Math.ceil(distance / 5));
-      for (let s = 0; s < steps; s++) {
-        const t = s / steps;
-        output.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
-      }
-    }
-    const last = stroke[stroke.length - 1];
-    output.push({ x: last.x, y: last.y });
-  }
-  return output;
-}
-
-function makeGrid(points, cellSize) {
-  const gridMap = new Map();
-  for (const point of points) {
-    const gx = Math.floor(point.x / cellSize);
-    const gy = Math.floor(point.y / cellSize);
-    const key = `${gx},${gy}`;
-    if (!gridMap.has(key)) gridMap.set(key, []);
-    gridMap.get(key).push(point);
-  }
-  return gridMap;
-}
-
-function nearGridPoint(point, gridMap, cellSize, radius) {
-  const gx = Math.floor(point.x / cellSize);
-  const gy = Math.floor(point.y / cellSize);
-  const radiusSq = radius * radius;
-  const reach = Math.ceil(radius / cellSize);
-  for (let dx = -reach; dx <= reach; dx++) {
-    for (let dy = -reach; dy <= reach; dy++) {
-      const cell = gridMap.get(`${gx + dx},${gy + dy}`);
-      if (!cell) continue;
-      for (const other of cell) {
-        const x = point.x - other.x;
-        const y = point.y - other.y;
-        if (x * x + y * y <= radiusSq) return true;
-      }
-    }
-  }
-  return false;
-}
-
-function pointBounds(points) {
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  for (const point of points) {
-    minX = Math.min(minX, point.x);
-    minY = Math.min(minY, point.y);
-    maxX = Math.max(maxX, point.x);
-    maxY = Math.max(maxY, point.y);
-  }
-  return { minX, minY, maxX, maxY, width: maxX - minX, height: maxY - minY };
-}
-
-// A trace must cover the whole glyph in different parts of its bounding box.
-// This prevents a long scribble through one part of a letter from passing.
-function measureTileCoverage(targetPoints, traceGrid, cellSize, radius) {
-  const bounds = pointBounds(targetPoints);
-  const columns = 4;
-  const rows = 4;
-  const bins = Array.from({ length: columns * rows }, () => ({ total: 0, hit: 0 }));
-  for (const point of targetPoints) {
-    const col = Math.min(columns - 1, Math.max(0, Math.floor(((point.x - bounds.minX) / Math.max(1, bounds.width)) * columns)));
-    const row = Math.min(rows - 1, Math.max(0, Math.floor(((point.y - bounds.minY) / Math.max(1, bounds.height)) * rows)));
-    const bin = bins[row * columns + col];
-    bin.total++;
-    if (nearGridPoint(point, traceGrid, cellSize, radius)) bin.hit++;
-  }
-  const minPointsPerTile = Math.max(3, Math.floor(targetPoints.length * 0.012));
-  const active = bins.filter((bin) => bin.total >= minPointsPerTile);
-  if (!active.length) return 0;
-  const passing = active.filter((bin) => bin.hit / bin.total >= 0.55).length;
-  return passing / active.length;
-}
-
-function checkShapeBounds(targetPoints, tracePoints) {
-  const target = pointBounds(targetPoints);
-  const trace = pointBounds(tracePoints);
-  const widthRatio = trace.width / Math.max(1, target.width);
-  const heightRatio = trace.height / Math.max(1, target.height);
-  const targetCx = (target.minX + target.maxX) / 2;
-  const targetCy = (target.minY + target.maxY) / 2;
-  const traceCx = (trace.minX + trace.maxX) / 2;
-  const traceCy = (trace.minY + trace.maxY) / 2;
-  const diagonal = Math.hypot(target.width, target.height);
-  const centreOffset = Math.hypot(traceCx - targetCx, traceCy - targetCy);
-  const fits = widthRatio >= 0.68 && widthRatio <= 1.42 &&
-    heightRatio >= 0.68 && heightRatio <= 1.42 &&
-    centreOffset <= Math.max(24, diagonal * 0.14);
-  return { fits, widthRatio, heightRatio, centreOffset };
-}
-
-function checkHeadlineOrder() {
-  if (!template.headline || strokes.length === 0) return { ok: true, checked: false };
-  const line = template.headline;
-  const lineWidth = line.x2 - line.x1;
-  const candidates = [];
-  strokes.forEach((stroke, index) => {
-    if (stroke.length < 2) return;
-    const band = stroke.filter((p) => Math.abs(p.y - line.y) <= line.tolerance + 5 && p.x >= line.x1 - 15 && p.x <= line.x2 + 15);
-    const xs = band.map((p) => p.x);
-    const xSpan = xs.length ? Math.max(...xs) - Math.min(...xs) : 0;
-    if (band.length >= 3 && xSpan >= lineWidth * 0.24) {
-      const firstX = band[0].x;
-      const lastX = band[band.length - 1].x;
-      candidates.push({ index, leftToRight: lastX >= firstX });
-    }
-  });
-  if (!candidates.length) return { ok: true, checked: false };
-  const last = candidates[candidates.length - 1];
-  return { ok: last.index === strokes.length - 1 && last.leftToRight, checked: true };
-}
-
-
-function measureTrace() {
-  if (!template.points.length || !strokes.length) return emptyMetrics();
-  const tracePoints = interpolateStrokes();
-  if (tracePoints.length < 24) return { ...emptyMetrics(), hasTrace: true };
-
-  // Keep the original geometric checker and its exact acceptance thresholds.
-  const targetPoints = template.points;
-  const radius = 16;
-  const cellSize = 22;
-  const targetGrid = makeGrid(targetPoints, cellSize);
-  const traceGrid = makeGrid(tracePoints, cellSize);
-  let covered = 0;
-  for (const point of targetPoints) if (nearGridPoint(point, traceGrid, cellSize, radius)) covered++;
-  let onGuide = 0;
-  for (const point of tracePoints) if (nearGridPoint(point, targetGrid, cellSize, radius)) onGuide++;
-  const coverage = covered / Math.max(1, targetPoints.length);
-  const precision = onGuide / Math.max(1, tracePoints.length);
-  const tileCoverage = measureTileCoverage(targetPoints, traceGrid, cellSize, radius);
-  const shapeBounds = checkShapeBounds(targetPoints, tracePoints);
-  const order = checkHeadlineOrder();
-  const quality = (coverage * .35 + precision * .35 + tileCoverage * .18 + (shapeBounds.fits ? .12 : 0)) * 100;
-  const accepted = coverage >= .76 && precision >= .70 && tileCoverage >= .62 && shapeBounds.fits && order.ok;
-  return {
-    hasTrace: true, accepted, quality, coverage, precision, tileCoverage,
-    boundsFit: shapeBounds.fits, orderOk: order.ok
-  };
-}
-
+function measureTrace(){return compareInk(template,strokes)}
 function elapsedMilliseconds() {
   const now = timerPausedAt || performance.now();
   return timerStartedAt ? Math.max(0, now - timerStartedAt) : 0;
@@ -770,43 +433,34 @@ function formatClock(milliseconds) {
   return toDevanagariNumber(`${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`);
 }
 
-function currentScoreParts() {
-  // Recognition gates are unchanged. Once accepted, give a generous 6-point base;
-  // the final matching point rises quadratically, rewarding unusually close traces.
-  const q = Math.max(0, Math.min(1, latestMetrics.quality / 100));
-  const possibleMatchPoints = latestMetrics.accepted
-    ? 6 + Math.pow(Math.max(0, Math.min(1, (q - 0.74) / 0.26)), 2)
-    : 6 * Math.min(1, latestMetrics.quality / 74);
+function currentScoreParts(){
+  const possibleMatchPoints = 7 * latestMetrics.quality / 100;
   const speedPoints = timerPoints();
   const smartScore = latestMetrics.accepted ? possibleMatchPoints + speedPoints : 0;
-  return { possibleMatchPoints: Math.min(7, possibleMatchPoints), speedPoints, smartScore: Math.max(0, Math.min(10, smartScore)) };
+  return {possibleMatchPoints,speedPoints,smartScore};
 }
 
-function updateLiveScore() {
-  const { possibleMatchPoints, speedPoints, smartScore } = currentScoreParts();
-  $('timer-display').textContent = formatClock(elapsedMilliseconds());
-  $('live-score').textContent = formatOne(smartScore);
-  $('match-score').textContent = `${formatOne(possibleMatchPoints)} / ७`;
-  $('time-score').textContent = `${formatOne(speedPoints)} / ३`;
-  $('match-fill').style.width = `${Math.max(0, Math.min(100, latestMetrics.quality))}%`;
-  if (latestMetrics.accepted) {
-    $('score-hint').textContent = timerPausedAt ? 'छान! आकार जुळला आहे — वेळ थांबली. पुन्हा गिरवल्यास वेळ पुन्हा सुरू होईल.' : 'छान! आकार-जुळणी योग्य आहे. पुढील रूप दाबल्यावर हे गुण जतन होतील.';
-    $('feedback-message').className = 'feedback-message success';
-    $('feedback-message').innerHTML = '<span class="feedback-icon">🎉</span><span>वा! अक्षराचा आकार जुळला. आता पुढील रूप दाबा.</span>';
-    $('feedback-score').textContent = `${formatOne(smartScore)} / १० स्मार्ट गुण`;
-  } else {
-    const detail = latestMetrics.hasTrace
-      ? `सध्या आकार-जुळणी ${toDevanagariNumber(Math.round(latestMetrics.quality))}%. सर्व भाग योग्य जुळल्यावर गुण मिळतील.`
-      : 'आकार जुळल्यावर आकार-जुळणीचे किमान ६ गुण; अधिक अचूक आकारासाठी आणखी १ गुण मिळू शकतो.';
-    $('score-hint').textContent = `${detail} आकार जुळल्यावर वेळेचे गुण एकूणात जोडले जातील; ९० सेकंदांत बोनस हळूहळू कमी होतो.`;
-    if (latestMetrics.hasTrace) {
-      $('feedback-message').className = 'feedback-message retry';
-      $('feedback-message').innerHTML = '<span class="feedback-icon">✍️</span><span>आकार अजून पूर्ण जुळलेला नाही. वळणे आणि राहिलेले भाग नीट गिरवा.</span>';
-      $('feedback-score').textContent = `आकार-जुळणी ${toDevanagariNumber(Math.round(latestMetrics.quality))}%`;
-    }
-  }
+function updateLiveScore(){
+  const {possibleMatchPoints, speedPoints, smartScore}=currentScoreParts();
+  const m=latestMetrics;
+  $('timer-display').textContent=formatClock(elapsedMilliseconds());
+  $('live-score').textContent=formatOne(smartScore);
+  $('match-score').textContent=formatOne(possibleMatchPoints)+' / ७';
+  $('time-score').textContent=formatOne(speedPoints)+' / ३';
+  $('match-fill').style.width=m.quality+'%';
+  const n=m.progress||0;
+  if(!playing&&template.lines&&shown!==n)displayStep(n);
+  const msg=m.accepted?'शाब्बास! गुण जतन करण्यासाठी पुढील रूप दाबा.'
+   :m.excess?'खूप रेघा झाल्या. पुसून पुन्हा प्रयत्न करा.'
+   :!m.hasTrace?'पहिली रेघ काढल्यावर वेळ सुरू होईल.'
+   :!m.orderOk?'क्रम किंवा दिशा तपासा. शेवटची रेघ मागे घ्या.'
+   :n===template.lines.length?'रेघा ठिपक्यांजवळ काढून पुन्हा प्रयत्न करा.'
+   :n>=template.head?'आता शेवटी शिरोरेषा काढा.'
+   :'रेघ '+toDevanagariNumber(n+1)+' पूर्ण करा.';
+  if($('feedback-message').textContent!==msg)$('feedback-message').textContent=msg;
+  $('feedback-message').classList.toggle('success',m.accepted);
+  $('next-button').classList.toggle('ready',m.accepted);
 }
-
 function renderChildPicker() {
   const container = $('saved-children');
   const names = readChildNames();
@@ -821,7 +475,7 @@ function renderChildPicker() {
   names.sort((a, b) => a.localeCompare(b, 'mr'));
   for (const name of names) {
     const { profile } = loadOrCreateProfile(name);
-    const count = ALL_LESSONS.filter((lesson) => Number(profile.characters[LETTERS[lesson.letterIndex].ch]?.forms?.[lesson.formId]?.totalScore || 0) > 0 || (lesson.formIndex === 0 && Number(profile.characters[LETTERS[lesson.letterIndex].ch]?.totalScore || 0) > 0)).length;
+    const count = ALL_LESSONS.filter((lesson) => Number(profile.characters[LETTERS[lesson.letterIndex].ch]?.forms?.[lesson.formId]?.totalScore || 0) > 0).length;
     const attempts = LETTERS.reduce((sum, letter) => sum + Number(profile.characters[letter.ch]?.attempts || 0), 0);
     const button = document.createElement('button');
     button.type = 'button';
@@ -844,6 +498,7 @@ function activateChild(name) {
   saveActiveProfile();
   $('student-chip').textContent = `विद्यार्थी: ${activeProfile.name}`;
   $('welcome-screen').hidden = true;
+  $('app-shell').inert=false;
   setLetterPicker(false);
   weakestReviewOrder = [];
   weakestReviewIndex = -1;
@@ -930,7 +585,7 @@ function nextAutomaticLessonPosition(afterCurrent = true) {
 }
 
 function recordCurrentAttempt() {
-  if (!activeProfile) return;
+  if (!activeProfile || isDrawing) return;
   if (metricsDirty) {
     latestMetrics = measureTrace();
     metricsDirty = false;
@@ -966,17 +621,6 @@ function recordCurrentAttempt() {
   saveActiveProfile();
   updateProgress();
   renderGrid();
-
-  const accepted = latestMetrics.accepted;
-  if (accepted) {
-    $('feedback-message').className = 'feedback-message success';
-    $('feedback-message').innerHTML = '<span class="feedback-icon">🏅</span><span>गुण जतन झाले! पुढचे अक्षररूप पाहूया.</span>';
-    $('feedback-score').textContent = `${formatOne(earnedScore)} / १०`;
-  } else {
-    $('feedback-message').className = 'feedback-message retry';
-    $('feedback-message').innerHTML = '<span class="feedback-icon">💪</span><span>हा प्रयत्न जतन झाला; आकार पूर्ण जुळला नसल्याने ० गुण मिळाले. पुन्हा सराव करता येईल.</span>';
-    $('feedback-score').textContent = '० / १०';
-  }
 
   if (manualSequenceActive && currentIndex === manualSequenceBaseIndex) {
     const nextFormIndex = currentFormIndex + 1;
@@ -1047,10 +691,14 @@ function openCertificate() {
     tile.append(strong, span); summary.appendChild(tile);
   }
   $('certificate-overlay').hidden = false;
+  $('app-shell').inert=true;
+  $('certificate-sheet').scrollTop=0;
+  $('close-certificate-button').focus?.();
 }
 
 function closeCertificate() {
   $('certificate-overlay').hidden = true;
+  $('app-shell').inert=!$('welcome-screen').hidden;
   if (certificatePausedTimer && timerPausedAt) {
     timerStartedAt += performance.now() - timerPausedAt;
     timerPausedAt = 0;
@@ -1069,79 +717,51 @@ function canvasPoint(event) {
   };
 }
 
-function startDraw(event) {
-  if (event.pointerType === 'mouse' && event.button !== 0) return;
-  if (!activeProfile || $('certificate-overlay').hidden === false) return;
+let penId=null;
+function startDraw(event){
+  if(isDrawing||event.button!==0||!activeProfile||!$('certificate-overlay').hidden||!$('welcome-screen').hidden)return;
   event.preventDefault();
+  document.activeElement?.blur?.();
+  if(playing){stopPreview();displayStep(latestMetrics.progress||0)}
+  if(!timerStartedAt)timerStartedAt=performance.now();
   resumeTimerForCorrection();
-  try { drawCanvas.setPointerCapture(event.pointerId); } catch (_) { /* pointer capture is optional */ }
-  isDrawing = true;
-  currentStroke = [];
-  const point = canvasPoint(event);
-  currentStroke.push(point);
-  strokes.push(currentStroke);
-  drawCtx.beginPath();
-  drawCtx.moveTo(point.x, point.y);
-  drawCtx.lineCap = 'round';
-  drawCtx.lineJoin = 'round';
-  drawCtx.strokeStyle = '#315f91';
-  drawCtx.fillStyle = '#315f91';
-  drawCtx.lineWidth = event.pointerType === 'pen' && event.pressure ? 7 + event.pressure * 4 : 9;
-  drawCtx.arc(point.x, point.y, drawCtx.lineWidth / 2, 0, Math.PI * 2);
-  drawCtx.fill();
-  metricsDirty = true;
+  penId=event.pointerId;
+  try{drawCanvas.setPointerCapture(penId)}catch{}
+  isDrawing=true;
+  const p=canvasPoint(event);
+  currentStroke=[p];strokes.push(currentStroke);
+  dot(drawCtx,p,5,teal);metricsDirty=true;
 }
-
-function moveDraw(event) {
-  if (!isDrawing || !currentStroke) return;
+function moveDraw(event){
+  if(!isDrawing||event.pointerId!==penId)return;
   event.preventDefault();
-  const point = canvasPoint(event);
-  const previous = currentStroke[currentStroke.length - 1];
-  const midX = (previous.x + point.x) / 2;
-  const midY = (previous.y + point.y) / 2;
-  currentStroke.push(point);
-  drawCtx.beginPath();
-  drawCtx.moveTo(previous.x, previous.y);
-  drawCtx.quadraticCurveTo(previous.x, previous.y, midX, midY);
-  drawCtx.lineCap = 'round';
-  drawCtx.lineJoin = 'round';
-  drawCtx.strokeStyle = '#315f91';
-  drawCtx.lineWidth = event.pointerType === 'pen' && event.pressure ? 7 + event.pressure * 4 : 9;
-  drawCtx.stroke();
-  metricsDirty = true;
-}
-
-function endDraw(event) {
-  if (!isDrawing) return;
-  isDrawing = false;
-  currentStroke = null;
-  try { drawCanvas.releasePointerCapture(event.pointerId); } catch (_) { /* ignore */ }
-  metricsDirty = true;
-}
-
-function redrawStrokes() {
-  drawCtx.clearRect(0, 0, W, H);
-  for (const stroke of strokes) {
-    if (!stroke.length) continue;
-    drawCtx.beginPath();
-    drawCtx.moveTo(stroke[0].x, stroke[0].y);
-    for (let i = 1; i < stroke.length; i++) drawCtx.lineTo(stroke[i].x, stroke[i].y);
-    drawCtx.strokeStyle = '#315f91';
-    drawCtx.lineWidth = 9;
-    drawCtx.lineCap = 'round';
-    drawCtx.lineJoin = 'round';
-    drawCtx.stroke();
+  const samples=event.getCoalescedEvents?.();
+  for(const sample of samples?.length?samples:[event]){
+    const p=canvasPoint(sample),last=currentStroke.at(-1);
+    if(dist(last,p)<.65)continue;
+    pathInk(drawCtx,[last,p],teal,10);
+    currentStroke.push(p);metricsDirty=true;
   }
-  metricsDirty = true;
 }
-
-function undoLastStroke() {
-  if (!strokes.length) return;
-  resumeTimerForCorrection();
-  strokes.pop();
-  redrawStrokes();
-  $('feedback-message').className = 'feedback-message';
-  $('feedback-message').innerHTML = '<span class="feedback-icon">↶</span><span>शेवटची रेघ मागे घेतली.</span>';
+function endDraw(event){
+  if(!isDrawing||event.pointerId!==penId)return;
+  if(event.type==='pointerup')moveDraw(event);
+  if(event.type==='pointercancel'){strokes.pop();redrawStrokes()}
+  isDrawing=false;currentStroke=null;penId=null;
+  refresh();
+}
+function redrawStrokes(){
+  drawCtx.clearRect(0,0,W,H);
+  for(const line of strokes){
+    if(line.length===1)dot(drawCtx,line[0],5,teal);
+    else pathInk(drawCtx,line,teal,10);
+  }
+  metricsDirty=true;
+}
+function undoLastStroke(){
+  if(!strokes.length||isDrawing)return;
+  stopPreview();resumeTimerForCorrection();
+  strokes.pop();redrawStrokes();refresh();
 }
 
 function resizeCanvasBacking() {
@@ -1155,17 +775,19 @@ function resizeCanvasBacking() {
 }
 
 function showWelcome() {
+  stopPreview();setLetterPicker(false);
   closeCertificate();
   $('child-name-input').value = '';
   $('welcome-error').textContent = '';
   renderChildPicker();
   $('welcome-screen').hidden = false;
+  $('app-shell').inert=true;
 }
 
 // Press Enter anywhere in the active lesson (except editable fields or another control) to save and advance.
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Enter' || event.repeat || event.isComposing) return;
-  if (!activeProfile || isDrawing || !$('welcome-screen').hidden || !$('certificate-overlay').hidden) return;
+  if (letterPickerExpanded || !activeProfile || isDrawing || !$('welcome-screen').hidden || !$('certificate-overlay').hidden) return;
   if (event.target.closest?.('input, textarea, select, button, a, [contenteditable="true"]')) return;
   event.preventDefault();
   recordCurrentAttempt();
@@ -1179,6 +801,7 @@ drawCanvas.addEventListener('pointerup', endDraw);
 drawCanvas.addEventListener('pointercancel', endDraw);
 drawCanvas.addEventListener('lostpointercapture', endDraw);
 
+$('dismiss-picker').addEventListener('click',()=>setLetterPicker(false));
 $('letter-picker-toggle').addEventListener('click', () => setLetterPicker(!letterPickerExpanded));
 $('letter-picker').addEventListener('click', (event) => { if (event.target === $('letter-picker')) setLetterPicker(false); });
 $('undo-button').addEventListener('click', undoLastStroke);
@@ -1202,32 +825,20 @@ window.addEventListener('resize', () => {
   }
 });
 
-// Recompute the shape at a steady cadence while drawing, and refresh timer points continuously.
-window.setInterval(() => {
-  if (metricsDirty && activeProfile) {
-    latestMetrics = measureTrace();
-    metricsDirty = false;
-  }
-  // Freeze the speed bonus as soon as a finished stroke set passes the unchanged matcher.
-  // A new stroke or Undo resumes the timer, allowing the child to make corrections.
-  if (timerStartedAt && !timerPausedAt && latestMetrics.accepted && !isDrawing) {
-    timerPausedAt = performance.now();
-  }
-  if (activeProfile && $('welcome-screen').hidden) updateLiveScore();
-}, 220);
 
-async function initialiseApp() {
-  try {
-    await Promise.race([
-      document.fonts.load('600 430px "Noto Sans Devanagari"'),
-      new Promise((resolve) => window.setTimeout(resolve, 3500))
-    ]);
-  } catch (_) { /* system Devanagari font fallback remains available */ }
-  await Promise.race([document.fonts.ready, new Promise((resolve) => window.setTimeout(resolve, 1200))]);
-  resizeCanvasBacking();
-  renderChildPicker();
-  renderGuide();
-  updateProgress();
+function refresh(){
+  if(!activeProfile||!$('welcome-screen').hidden||!$('certificate-overlay').hidden)return;
+  if(metricsDirty){
+    latestMetrics=measureTrace();metricsDirty=false;
+  }
+  if(timerStartedAt&&!timerPausedAt&&latestMetrics.accepted&&!isDrawing)timerPausedAt=performance.now();
+  updateLiveScore();
 }
-
-initialiseApp();
+window.setInterval(()=>{if(metricsDirty||(timerStartedAt&&!timerPausedAt))refresh()},145);
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){setLetterPicker(false);closeCertificate()}
+});
+resizeCanvasBacking();
+renderChildPicker();
+renderGuide();
+updateProgress();
