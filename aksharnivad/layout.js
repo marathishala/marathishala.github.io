@@ -41,14 +41,14 @@ document.body.insertAdjacentHTML("afterbegin", String.raw`
 <svg class="mascot" viewBox="-110 -77 220 141" aria-hidden="true">
 <path d="M0-57v-12M-29-49l-6-10M29-49l6-10M-49-29l-10-6M49-29l10-6M-57 0h-12M57 0h12" stroke="#ffab22" stroke-width="8" stroke-linecap="round"/>
 <use href="#sun"/><use href="#cloud" transform="translate(-105 7) scale(.65)"/><use href="#cloud" transform="translate(18 14) scale(.48)"/></svg>
-<h1>आवाज ऐका, <em>पहिले अक्षर निवडा</em></h1>
+<h1>आवाज ऐका, <em>पहिले अक्षर ओळखा</em></h1>
 <div class="sheet">
 <form id="new-profile-form" class="new-profile">
 <label for="new-name">तुमचं नाव काय?</label>
 <input id="new-name" maxlength="32" autocomplete="name" placeholder="इथे नाव लिहा" required pattern=".*\S.*">
 <button class="primary-btn">खेळ सुरू करा <svg viewBox="0 0 24 24" width="21" aria-hidden="true"><path d="M4 12H20M13 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </form>
-<div id="saved"><b>किंवा नाव निवडा</b><div id="profile-list"></div></div>
+<div id="saved"><b>किंवा नाव ओळखा</b><div id="profile-list"></div></div>
 <div class="rules"><strong>कसं खेळायचं?</strong>
 <div class="example"><b><em></em><span></span></b> → <b></b></div>
 पहिलं अक्षर बदललंय! योग्य अक्षराचा गोळा वर ओढून हलत्या शब्दाला लावा. लवकर उत्तर द्या. वाटेत तारा घेतल्यास आणखी <b class="reward"></b> गुण!</div>
@@ -109,9 +109,9 @@ document.body.insertAdjacentHTML("afterbegin", String.raw`
 
 </dialog>
 <dialog id="menu">
-<h2>आवाज ऐका, पहिले अक्षर निवडा</h2>
+<h2>आवाज ऐका, पहिले अक्षर ओळखा</h2>
 <p id="who"></p>
-<p>योग्य गोळा वर ओढा. बोट थोडं हलवलं तरी गोळा पुढे जाईल. माऊस वापरताना गोळा निवडा आणि माऊस हलवा. कीबोर्डवर १ ते ४ ने गोळा निवडा आणि बाणांच्या कळांनी हलवा. तारा घेऊन योग्य उत्तर दिल्यास आणखी <b class="reward"></b> गुण मिळतील.</p>
+<p>योग्य गोळा वर ओढा. बोट थोडं हलवलं तरी गोळा पुढे जाईल. माऊस वापरताना गोळा ओळखा आणि माऊस हलवा. कीबोर्डवर १ ते ४ ने गोळा ओळखा आणि बाणांच्या कळांनी हलवा. तारा घेऊन योग्य उत्तर दिल्यास आणखी <b class="reward"></b> गुण मिळतील.</p>
 <button class="primary-btn" id="resume">पुढे खेळा</button>
 <button class="quiet-btn" id="certificate-open">प्रमाणपत्र</button>
 <button class="quiet-btn" id="sound">आवाज बंद करा</button>
@@ -137,7 +137,7 @@ document.body.insertAdjacentHTML("afterbegin", String.raw`
         <div class="certificate-kicker">मराठी अक्षर ओळख • शिकण्याचा गौरव</div>
         <h2 class="certificate-title">प्रमाणपत्र</h2>
         <img class="school-logo" src="../msalogo-400.jpg" alt="मराठी शाळा ऑस्ट्रिया" onerror="this.hidden=true;this.style.display='none'">
-        <p class="certificate-subtitle">आवाज ऐका, पहिले अक्षर निवडा</p>
+        <p class="certificate-subtitle">आवाज ऐका, पहिले अक्षर ओळखा</p>
         <p>हे प्रमाणपत्र सन्मानपूर्वक प्रदान करण्यात येत आहे</p>
         <div class="certificate-name" id="certificate-student-name">विद्यार्थी</div>
         <p class="certificate-body" id="certificate-description">यांनी मराठी अक्षर ओळखीची मालिका यशस्वीरीत्या पूर्ण केली आहे.</p>
@@ -168,7 +168,7 @@ for (const [letter, latin] of GROUP) {
   item.innerHTML = '<button class="choice-card" type="button" aria-pressed="false"><span class="choice-char"></span></button><span class="choice-latin"></span>';
   const button = item.querySelector("button");
   button.dataset.char = letter;
-  button.setAttribute("aria-label", letter + ", " + latin + " निवडा");
+  button.setAttribute("aria-label", letter + ", " + latin + " ओळखा");
   item.querySelector(".choice-char").textContent = letter;
   item.querySelector(".choice-latin").textContent = latin;
   row.append(item);
