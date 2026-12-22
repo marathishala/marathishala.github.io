@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="mr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fff4e4">
+  <title>आवाज ऐका, पहिले अक्षर निवडा · च</title>
+
+  <!-- Noto Sans Devanagari is served by Google Fonts. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- Phaser 3 is loaded from the jsDelivr CDN. The version is pinned for reproducible play. -->
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
+
+  <link rel="stylesheet" href="game.css">
+</head>
+<body>
+<script>
+// Four choices in display order. The first Latin label identifies the saved profiles.
+const GROUP = [["च","cha"], ["छ","chha"], ["ज","ja"], ["झ","jha"]];
+
+// Record in this order. Skip lines starting with //.
+// Use a unique audio filename per word across all groups.
+const WORDS = [
+  { text: "चमचा", audio: "chamcha.mp3" },
+  // { text: "चाकू", audio: "chaku.mp3" },
+  { text: "चटणी", audio: "chatni.mp3" },
+  { text: "चणे", audio: "chane.mp3" },
+  { text: "चवळी", audio: "chawali.mp3" },
+  { text: "चाक", audio: "chak.mp3" },
+  { text: "चादर", audio: "chadar.mp3" },
+  { text: "छाया", audio: "chhaya.mp3" },
+  { text: "छत्री", audio: "chhatri.mp3" },
+  { text: "छडी", audio: "chhadi.mp3" },
+  { text: "छत", audio: "chhat.mp3" },
+  { text: "छोटा", audio: "chhota.mp3" },
+  { text: "छंद", audio: "chhand.mp3" },
+  { text: "जंगल", audio: "jangal.mp3" },
+  { text: "जहाज", audio: "jahaj.mp3" },
+  { text: "जग", audio: "jag.mp3" },
+  { text: "जमीन", audio: "jameen.mp3" },
+  { text: "जखम", audio: "jakhm.mp3" },
+  { text: "जिना", audio: "jina.mp3" },
+  { text: "जबडा", audio: "jabda.mp3" },
+  { text: "जोडा", audio: "joda.mp3" },
+  { text: "जुळे", audio: "jule.mp3" },
+  // { text: "जाळे", audio: "jaal.mp3" },
+  { text: "झाड", audio: "jhaad.mp3" },
+  { text: "झोप", audio: "jhop.mp3" },
+  { text: "झेंडा", audio: "jhenda.mp3" },
+  { text: "झुळूक", audio: "jhuluk.mp3" },
+  { text: "झोपडी", audio: "jhopdi.mp3" },
+  { text: "झाकण", audio: "jhakan.mp3" },
+  { text: "झुडूप", audio: "jhudup.mp3" },
+  { text: "झुंबर", audio: "jhumbar.mp3" },
+];
+</script>
+<script src="layout.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
