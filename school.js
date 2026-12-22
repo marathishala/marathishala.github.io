@@ -1,7 +1,9 @@
 'use strict';
 const School = (() => {
   const byId = id => document.getElementById(id);
+  const root = document.body.dataset.root || '';
   const title = document.body.dataset.game;
+  // Keep the original filename as the score key when a game moves folders.
   const game = location.pathname.split('/').pop();
   const key = 'msa.games.profiles.v1';
   const digits = n => n.toLocaleString('mr-IN', {useGrouping:false});
@@ -13,9 +15,9 @@ const School = (() => {
     words: 'एकाच गटातले चार शब्द निवडा आणि गट जुळवा.'
   };
   byId('startScreen').innerHTML = `
-    <a class="back" href="index.html">← सर्व खेळ</a>
+    <a class="back" href="${root}index.html">← सर्व खेळ</a>
     <form class="panel" autocomplete="off">
-      <img id="logo" src="msalogo-400.jpg" alt="मराठी शाळा ऑस्ट्रिया" width="400" height="267">
+      <img id="logo" src="${root}msalogo-400.jpg" alt="मराठी शाळा ऑस्ट्रिया" width="400" height="267">
       <h1>${title}</h1>
       <p>${instructions[document.body.className]}</p>
       <div id="saved" hidden>
@@ -29,10 +31,10 @@ const School = (() => {
       <p id="storageNote">तुमचं नाव आणि सर्वोच्च गुण या ब्राउझरमध्ये आपोआप जतन होतात.</p>
       <div id="warning" role="alert"></div>
       <button class="primary">खेळ सुरू करा →</button>
-      <a class="privacy" href="privacy.html" target="_blank" rel="noopener">गोपनीयता धोरण</a>
+      <a class="privacy" href="${root}privacy.html" target="_blank" rel="noopener">गोपनीयता धोरण</a>
     </form>`;
   const wrapper = document.querySelector('.page-wrapper');
-  wrapper.insertAdjacentHTML('afterbegin','<nav><a href="index.html">← सर्व खेळ</a><bdi id="student"></bdi><a href="">खेळाडू बदला</a></nav>');
+  wrapper.insertAdjacentHTML('afterbegin',`<nav><a href="${root}index.html">← सर्व खेळ</a><bdi id="student"></bdi><a href="">खेळाडू बदला</a></nav>`);
   const input = byId('playerName'), select = byId('profiles');
   let name, storageAvailable = true;
   function unavailable() {
