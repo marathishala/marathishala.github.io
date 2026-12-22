@@ -140,18 +140,15 @@
       *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
     }
   </style>
-</head>
-<body>
-  <main class="page-wrapper">
-    <header class="brand-header">
-        <div style="text-align: center;">
-        <img src="msalogo-400.jpg" height="200" alt="MSA logo">
-      </div>
-      <h1>शब्दबंध</h1>
-      <p>शब्दांचे गट शोधा आणि गुण मिळवा!</p>
-    </header>
+<link rel="stylesheet" href="school.css">
+    <script defer src="school.js"></script>
+  </head>
+<body class="words" data-game="शब्दबंध">
+    <main id="startScreen"></main>
+  <main class="page-wrapper" style="display:none">
+    <h1>शब्दबंध</h1>
 
-    <section class="game-container" aria-label="शब्दमित्र खेळ">
+    <section class="game-container" aria-label="शब्दबंध खेळ">
       <div class="round-meta">
         <span class="round-pill" id="roundLabel">फेरी १ / १३</span>
         <span class="progress-text" id="progressText">सापडलेले गट: ० / ४</span>
@@ -199,9 +196,9 @@
     </section>
 
     <footer>
-        &copy; 2026 Marathi Shala Austria. |
-        <a href="privacy.html" target="_blank">Privacy Policy</a>
-    </footer>
+        <a href="privacy.html" target="_blank" rel="noopener">गोपनीयता धोरण</a>
+        <div class="credits">Design by Sagar Kale · Implementation by ChatGPT (OpenAI, 2026) · © 2026 Marathi Shala Austria</div>
+      </footer>
   </main>
 
   <div class="overlay-screen hidden" id="roundOverlay" role="dialog" aria-modal="true" aria-labelledby="overlayTitle">
@@ -210,6 +207,7 @@
       <h2 id="overlayTitle">शाब्बास!</h2>
       <p id="overlayMessage">तुम्ही या फेरीतील चारही गट शोधले.</p>
       <div class="award-score" id="awardScore">+५० गुण</div>
+      <button class="primary" id="pdf">प्रमाणपत्र डाउनलोड करा (PDF)</button>
       <button class="action-btn secondary-btn" id="closeOverlayBtn">बंद करा ✕</button>
       <div class="tiny-note" id="overlayNote">छान खेळलात!</div>
     </div>
@@ -356,7 +354,7 @@ const overlayNote = document.getElementById('overlayNote');
 
 let roundNumber = 1;
 let totalScore = 0;
-let highScore = readHighScore();
+let highScore = 0;
 let wrongThisRound = 0;
 let totalWrong = 0;
 let solvedIds = new Set();
@@ -366,14 +364,6 @@ let currentTiles = [];
 let tileButtons = [];
 let roundEnded = false;
 
-function readHighScore() {
-  try { return Math.max(0, Number(localStorage.getItem('shabdamitraHighScore')) || 0); }
-  catch (_) { return 0; }
-}
-function saveHighScore(value) {
-  try { localStorage.setItem('shabdamitraHighScore', String(value)); }
-  catch (_) { /* Storage can be unavailable in private browsing. */ }
-}
 function shuffle(array) {
   const result = array.slice();
   for (let i = result.length - 1; i > 0; i--) {
@@ -598,10 +588,11 @@ function finishRound() {
   totalScore += earned;
   if (totalScore > highScore) {
     highScore = totalScore;
-    saveHighScore(highScore);
+    School.record(highScore);
   }
   renderScoreboard();
   awardScore.textContent = `+${toMarathiDigits(earned)} गुण`;
+  School.award(totalScore, 'फेरी ' + toMarathiDigits(roundNumber));
   roundOverlay.classList.remove('hidden');
   overlayEmoji.textContent = '🌟';
   overlayTitle.textContent = 'शाब्बास! फेरी पूर्ण!';
@@ -632,8 +623,13 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
-renderScoreboard();
-loadRound();
+function startGame(best) {
+  highScore = best;
+  document.getElementById('startScreen').style.display = 'none';
+  document.querySelector('.page-wrapper').style.display = 'block';
+  renderScoreboard();
+  loadRound();
+}
   </script>
 </body>
 </html>
