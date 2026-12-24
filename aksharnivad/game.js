@@ -7,7 +7,7 @@
     // ---------------------------------------------------------------------------
     const CONFIG = {
       storageKey: "marathi-letter-arcade-profiles-v1" + (GROUP[0][1] === "cha" ? "" : "-" + GROUP[0][1]), // Browser-local profile storage key; change only to deliberately start a separate saved-data set.
-      audioDirectory: "audio/", // Folder beside each group HTML file containing optional MP3 word recordings.
+      audioDirectory: "../audio/aksharnivad/",
       audioReplayIntervalMs: 15000, // Automatically replay the current word every 15 seconds; edit to change the reminder interval.
 
       wordSpeed: 325, // Maximum starting speed in pixels per second on wide screens.

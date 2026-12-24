@@ -299,7 +299,8 @@ function resume() {
   r = p.draft;
   last = 0;
   stem = null;
-  units = encode(r.text);
+  // A saved round keeps its original keystrokes and cursor position.
+  units = encode(r.text, !r.goal || r.goal === spell(r.text));
   r.paused = false;
   let at = 0;
   for (let u of units) {
@@ -521,6 +522,8 @@ function inject(k) {
     el.focus();
     return;
   }
+  if (r && !r.note && k === units[cursor]?.k + "a" && stems.includes(units[cursor].k))
+    k = units[cursor].k;
   for (let key of k === "Backspace" ? [k] : [...k]) {
     if (!r) break;
     type(key);
@@ -614,7 +617,7 @@ function finish() {
     el.preload = "metadata";
     el.onloadedmetadata = () => box.append(el);
     el.onerror = () => el.remove();
-    el.src = "recordings/" + encodeURIComponent(q.id) + ".mp3";
+    el.src = "../audio/TakTak/" + encodeURIComponent(q.id) + ".mp3";
   }
 }
 let replay;
@@ -722,6 +725,7 @@ function validate(q) {
     );
     check(typeof d.hints === "boolean" && typeof d.keyboard === "boolean");
     let goal = spell(d.text);
+    if (d.goal && d.goal !== goal) goal = encode(d.text, false).map(u => u.k).join("");
     check(d.note ? d.raw.length === d.pos : d.pos < goal.length);
     check(!d.id || passages.flat().some((a) => a.id === d.id));
   }

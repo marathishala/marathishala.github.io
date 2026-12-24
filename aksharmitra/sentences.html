@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="mr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>लिखाणाचा सराव · अक्षरमित्र</title>
+  <link rel="stylesheet" href="../school.css">
+  <style>
+    main {max-width:1120px;margin:auto;text-align:center}
+    nav,.actions {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+    .actions {justify-content:center;margin-top:16px}
+    #setup {max-width:610px;margin:2vh auto}
+    textarea {width:100%;font:inherit;font-size:1.2rem;padding:12px;border:1px solid #a47754;border-radius:12px;resize:vertical}
+    .brand {width:94px;border-radius:15px}
+    #work {padding:clamp(7px,2vw,22px)}
+    #work .primary {width:auto}
+    #prompt {font-size:1.5rem;margin:10px;overflow-wrap:anywhere}
+    #pad {position:relative;margin:12px auto;background:white;outline:2px solid var(--line);border-radius:16px;overflow:hidden}
+    canvas {display:block;width:100%}
+    #ink {position:absolute;inset:0;touch-action:none;cursor:crosshair}
+    #points {display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:14px auto}
+    #points span {padding:4px 10px;background:#fff0df;border-radius:10px}
+    #points .good {background:#d6f4e9;color:#005b55}
+    #award {border:5px double #c98149;overflow-wrap:anywhere}
+    #award h2,#score {color:#005b55}
+    figure {margin:14px auto;border-top:1px solid var(--line);padding-top:10px;break-inside:avoid}
+    figure img {display:block;width:100%;max-height:150px;object-fit:contain}
+    @media print {
+      body {padding:0;background:white}
+      nav,.actions {display:none}
+      #award {box-shadow:none;padding:10mm}
+      figure img {max-height:32mm}
+    }
+  </style>
+</head>
+<body>
+<main>
+  <nav><a href="../index.html">← सर्व खेळ</a><a href="../privacy.html" target="_blank" rel="noopener">गोपनीयता धोरण</a></nav>
+  <form id="setup" class="panel" autocomplete="off">
+    <img class="brand" src="../msalogo-400.jpg" alt="मराठी शाळा ऑस्ट्रिया">
+    <h1>लिखाणाचा सराव</h1>
+    <p>अक्षरमित्र · बाणांशिवाय लिहिण्याचा सराव</p>
+    <label for="student">प्रमाणपत्रासाठी नाव</label>
+    <input id="student" type="text" maxlength="60" required>
+    <label for="source">मराठी मजकूर लिहा किंवा इथे पेस्ट करा</label>
+    <textarea id="source" rows="5" required spellcheck="false" placeholder="माझे घर सुंदर आहे. मला मराठी आवडते!"></textarea>
+    <p>प्रत्येक अक्षराला १० गुण. सराव या पानावरच राहील.</p>
+    <button class="primary">सराव सुरू करा</button>
+  </form>
+  <section id="work" class="panel" hidden>
+    <strong id="progress"></strong>
+    <h1 id="prompt"></h1>
+    ठिपक्यांवरून गिरवा. शिरोरेषा सलग काढू शकता.
+    <div id="pad">
+      <canvas id="paper" aria-hidden="true"></canvas>
+      <canvas id="ink" aria-label="वाक्य गिरवण्यासाठी लेखन फलक"></canvas>
+    </div>
+    <div id="points"></div>
+    <strong id="score"></strong>
+    <div class="actions">
+      <button id="undo">↶ मागे</button><button id="clear">पुसा</button>
+      <button id="next" class="primary">पुढील ओळ →</button>
+      <button id="finish">प्रमाणपत्र पहा</button>
+      <button id="edit">मजकूर बदला</button>
+    </div>
+  </section>
+  <section id="result" hidden>
+    <article id="award" class="panel">
+      <img class="brand" src="../msalogo-400.jpg" alt="मराठी शाळा ऑस्ट्रिया">
+      <h1>लिखाणाच्या सरावाचे प्रमाणपत्र</h1>
+      <h2 id="who"></h2>
+      <p id="date"></p>
+      <h2 id="total"></h2>
+      <h3>सरावाचा मजकूर आणि माझे हस्ताक्षर</h3>
+      <div id="examples"></div>
+    </article>
+    <div class="actions">
+      <button id="back">सरावाकडे परत</button>
+      <button id="print" class="primary">प्रिंट / PDF</button>
+      <button id="restart">नवीन सराव</button>
+    </div>
+  </section>
+</main>
+<script src="paths.js"></script>
+<script src="guide.js"></script>
+<script src="sentences.js"></script>
+</body>
+</html>

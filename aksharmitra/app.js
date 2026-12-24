@@ -340,6 +340,18 @@ function startLessonTimer() {
   updateLiveScore();
 }
 
+const pronunciation = new Audio();
+const recordedGroups = { क: 'ka', ख: 'kha', ग: 'ga', घ: 'gha', छ: 'chha', झ: 'za' };
+function playLetter() {
+  pronunciation.pause();
+  const group = recordedGroups[LETTERS[currentIndex].ch];
+  if (!group) return;
+  const form = currentForm();
+  const ending = { ao: 'oa', ah: 'ah' }[form.id] || form.roman;
+  pronunciation.src = '../audio/chaudakhadi/' + group + '/' + group.slice(0, -1) + ending + '.mp3';
+  pronunciation.play().catch(() => {});
+}
+
 function loadLesson(index, formIndex = 0) {
   currentIndex = Math.max(0, Math.min(LETTERS.length - 1, index));
   const forms = formsFor(LETTERS[currentIndex]);
@@ -352,6 +364,7 @@ function loadLesson(index, formIndex = 0) {
   metricsDirty = true;
   renderLesson();
   startLessonTimer();
+  playLetter();
 }
 
 function selectLetter(index) {
@@ -775,6 +788,7 @@ function resizeCanvasBacking() {
 }
 
 function showWelcome() {
+  pronunciation.pause();
   stopPreview();setLetterPicker(false);
   closeCertificate();
   $('child-name-input').value = '';
@@ -829,7 +843,9 @@ window.addEventListener('resize', () => {
 function refresh(){
   if(!activeProfile||!$('welcome-screen').hidden||!$('certificate-overlay').hidden)return;
   if(metricsDirty){
+    const wasAccepted = latestMetrics.accepted;
     latestMetrics=measureTrace();metricsDirty=false;
+    if (!wasAccepted && latestMetrics.accepted) playLetter();
   }
   if(timerStartedAt&&!timerPausedAt&&latestMetrics.accepted&&!isDrawing)timerPausedAt=performance.now();
   updateLiveScore();

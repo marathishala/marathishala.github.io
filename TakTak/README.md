@@ -37,9 +37,9 @@ The reading bands consider length, vocabulary, markings and clusters together. T
 
 ## Recordings and hosting
 
-For example, put your own recording of **विहीर** in **recordings/well.mp3**. The first field of each passage row determines its filename. See recordings/README.txt for all names. Only a completed passage attempts to load its recording. The native player appears after valid metadata loads. A missing file is silently skipped in the game and can cause a normal missing-resource entry in developer tools. No audio files are supplied.
+For example, put your own recording of **विहीर** in **../audio/TakTak/well.mp3**. The first field of each passage row determines its filename. Only a completed passage attempts to load its recording. The native player appears after valid metadata loads. A missing file is silently skipped in the game and can cause a normal missing-resource entry in developer tools. No audio files are supplied.
 
-For web hosting, publish the folder contents together on a static host such as GitHub Pages. Keep filenames and capitalization unchanged. Review privacy.html for your deployment. Hosting and local-file saves are separate. Transfer profiles using JSON.
+For web hosting, publish the folder contents together on a static host such as GitHub Pages. Keep filenames and capitalization unchanged. Review ../privacy.html for your deployment. Hosting and local-file saves are separate. Transfer profiles using JSON.
 
 ## Optional developer checks
 

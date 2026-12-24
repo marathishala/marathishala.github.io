@@ -56,6 +56,11 @@ function decode(raw) {
       for (let i = s.length - 1; i >= 0; i--)
         for (let j = Math.min(s.length, i + 7); j > i; j--) {
           let v = dict.get(s.slice(i, j));
+          // A bare stem is complete only at a word boundary.
+          if (!v && (j === s.length || /[^a-zA-Z~-]/.test(s[j]))) {
+            const index = stems.indexOf(s.slice(i, j));
+            if (index >= 0) v = letters[index];
+          }
           if (v && dp[j] != null) {
             dp[i] = v + dp[j];
             break;
@@ -65,7 +70,7 @@ function decode(raw) {
     })
     .reduce((a, b) => (a == null || b == null ? null : a + b), "");
 }
-function encode(input) {
+function encode(input, shorten = true) {
   let s = tidy(input),
     units = [],
     word = "",
@@ -79,6 +84,10 @@ function encode(input) {
       }
     if (!g) throw Error("Unsupported character “" + s[i] + "” in " + s.slice(Math.max(0, i - 8), i + 8));
     let k = codes.get(g);
+    // Keep chart forms for isolated letters and preserve ambiguous spellings.
+    if (shorten && /[\p{L}\p{M}]/u.test(s[i - 1] || "") && letters.includes(g) &&
+        !/[\p{L}\p{M}]/u.test(s[i + g.length] || "") &&
+        decode(raw + k.slice(0, -1)) === word + g) k = k.slice(0, -1);
     if (decode(raw + k) !== word + g) {
       k = "'" + k;
       word = "";

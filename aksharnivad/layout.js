@@ -53,7 +53,7 @@ document.body.insertAdjacentHTML("afterbegin", String.raw`
 <div class="example"><b><em></em><span></span></b> → <b></b></div>
 पहिलं अक्षर बदललंय! योग्य अक्षराचा गोळा वर ओढून हलत्या शब्दाला लावा. लवकर उत्तर द्या. वाटेत तारा घेतल्यास आणखी <b class="reward"></b> गुण!</div>
 </div>
-<button class="policy" onclick="byId('privacy').showModal()">गोपनीयता धोरण</button>
+<a class="policy" href="../privacy.html" target="_blank" rel="noopener">गोपनीयता धोरण</a>
 <div class="credits">Design by Sagar Kale · Implementation by ChatGPT (OpenAI, 2026)<br>© 2026 Marathi Shala Austria</div>
 </section>
 <section id="game-view" class="hidden">
@@ -84,30 +84,6 @@ document.body.insertAdjacentHTML("afterbegin", String.raw`
 </div></div>
 </section>
 </main>
-<dialog id="privacy"><button class="quiet-btn" onclick="this.parentNode.close()">बंद करा</button>
-        <div class="privacy-content">
-          <h3>विद्यार्थ्यांची नावे आणि शिकण्याची माहिती</h3>
-          <p>विद्यार्थ्यांची नावे, गुण, सर्वोच्च गुण, प्रत्येक शब्दावरील प्रयत्नसंख्या, पूर्ण केलेल्या फेऱ्या, मालिकेतील प्रगती आणि प्रमाणपत्राची माहिती या ब्राउझरमध्ये, याच उपकरणावर स्थानिकरीत्या साठवली जाते. ही माहिती आमच्या अॅप्लिकेशन सर्व्हरवर पाठवली, अपलोड केली किंवा साठवली जात नाही. या वेबसाइटला अॅप्लिकेशन सर्व्हर किंवा वापरकर्ता खाते प्रणाली नाही.</p>
-          <p>ब्राउझर किंवा साइटचा डेटा हटवल्यास जतन केलेली माहिती नष्ट होऊ शकते. विद्यार्थी प्रोफाइल याच ब्राउझर आणि उपकरणापुरते मर्यादित असतात; ती दुसऱ्या उपकरणावर आपोआप जात नाहीत. या ब्राउझर प्रोफाइलचा वापर करू शकणारी व्यक्ती जतन केलेली नावे आणि गुण पाहू शकते, म्हणून योग्य उपकरण आणि ब्राउझर प्रोफाइल वापरा.</p>
-
-          <h3>होस्टिंग आणि तांत्रिक माहिती</h3>
-          <p>ही वेबसाइट GitHub Pages वर होस्ट केली जाऊ शकते. सुरक्षितता आणि कायदेशीर अनुपालनासाठी GitHub अभ्यागतांची काही तांत्रिक माहिती, जसे IP पत्ता, गोळा करू शकते. अधिक माहितीसाठी <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages#data-collection" target="_blank" rel="noopener noreferrer">About GitHub Pages</a> आणि <a href="https://github.com/site-policy/privacy-policies/github-privacy-statement" target="_blank" rel="noopener noreferrer">GitHub Privacy Statement</a> वाचा.</p>
-
-          <h3>वैयक्तिक माहितीचे संकलन नाही</h3>
-          <p>हा स्थिर वेबसाइट गेम आहे. गेम स्वतः अभ्यागतांची वैयक्तिक माहिती गोळा करत नाही. विद्यार्थ्यांची नावे, गुण आणि प्रगती फक्त या उपकरणावरील ब्राउझरमध्येच राहतात; ती आम्हाला मिळत नाहीत आणि अॅप्लिकेशन सर्व्हरवर साठवली जात नाहीत.</p>
-
-          <h3>तृतीय-पक्ष फॉन्ट आणि गेम लायब्ररी</h3>
-          <p>अक्षरांसाठी Noto Sans Devanagari फॉन्ट Google Fonts CDN वरून लोड केला जातो. फॉन्ट मागवताना Google ला तो पुरवण्यासाठी आवश्यक तांत्रिक माहिती मिळते. अधिक माहितीसाठी <a href="https://fonts.google.com/faq" target="_blank" rel="noopener noreferrer">Google Fonts FAQ</a> आणि <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a> वाचा.</p>
-          <p>गेमसाठी Phaser JavaScript लायब्ररी jsDelivr CDN वरून लोड केली जाते. ही फाइल मागवताना CDN प्रदात्याला वितरणासाठी आवश्यक तांत्रिक विनंती-माहिती मिळू शकते. अधिक माहितीसाठी <a href="https://www.jsdelivr.com/terms/privacy-policy" target="_blank" rel="noopener noreferrer">jsDelivr Privacy Policy</a> पहा.</p>
-
-          <h3>ऑडिओ फाइल्स</h3>
-          <p>ऐच्छिक शब्द-ऑडिओ फाइल्स वेबसाइटच्या <code>audio/</code> फोल्डरमधून लोड होतात. संबंधित फाइल उपलब्ध नसल्यास गेम कोणताही त्रुटी संदेश न दाखवता पुढे चालू राहतो.</p>
-
-          <h3>प्रश्न</h3>
-          <p>या डेमोमध्ये सर्व्हर-साइड संपर्क फॉर्म नाही. होस्टिंग किंवा CDN प्रदात्यांच्या डेटा पद्धतींबद्दल प्रश्न असल्यास वरील संबंधित गोपनीयता दुवे पहा.</p>
-        </div>
-
-</dialog>
 <dialog id="menu">
 <h2>आवाज ऐका, पहिले अक्षर ओळखा</h2>
 <p id="who"></p>

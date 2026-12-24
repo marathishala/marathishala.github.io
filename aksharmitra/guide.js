@@ -1,4 +1,4 @@
-const mini=document.getElementById('sequence').getContext('2d');
+const mini=document.getElementById('sequence')?.getContext('2d');
 const teal='#005b55',navy='#43291e',accentInk='#aa3300';
 let previewFrame=0,shown=-1,playing=false;
 function silhouette(c,model,color){
@@ -105,4 +105,4 @@ function replay(){
  }
  previewFrame=requestAnimationFrame(frame);
 }
-document.getElementById('play').addEventListener('click',replay);
+document.getElementById('play')?.addEventListener('click',replay);
