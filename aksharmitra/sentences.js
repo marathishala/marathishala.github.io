@@ -1,242 +1,298 @@
 'use strict';
 const byId = id => document.getElementById(id);
-const paper = byId('paper'), ink = byId('ink');
-const bg = paper.getContext('2d', {willReadFrequently:true}), pen = ink.getContext('2d');
-const segmenter = new Intl.Segmenter('mr', {granularity:'grapheme'});
-const chars = text => Array.from(segmenter.segment(text), item => item.segment);
+const student = byId('student'), source = byId('source'), assignment = byId('assignment');
 const num = n => n.toLocaleString('mr-IN');
-const font = '700 124px "Noto Sans Devanagari", sans-serif';
-const width = text => bg.measureText(text).width;
-let lines, index, history, strokes, pointer, targets, mask, points, frame;
+const normalize = name => name.normalize('NFC').trim().replace(/\s+/g,' ').toLocaleLowerCase('mr-IN');
+const profiles = byId('profiles');
+const gamesKey = 'msa.games.profiles.v1';
+const childrenKey = 'akshar-mitra:children:v3';
+const modelFont = '600 120px "Noto Sans Devanagari", sans-serif';
+const measure = document.createElement('canvas').getContext('2d');
+const chars = new Intl.Segmenter('mr',{granularity:'grapheme'});
+let draft, db, activePen = null, version = 0, custom = '';
+const memory = new Map();
 
-function wrap(text, limit) {
-  const rows = [];
-  const sentences = text.match(/[^।॥.!?…\n]+[।॥.!?…]*/gu) || [];
-  for (const sentence of sentences) {
-    if (!sentence.trim()) continue;
-    const words = sentence.trim().split(/\s+/);
+function openDatabase() {
+  return new Promise((resolve,reject) => {
+    const req = indexedDB.open('akshar-mitra:writing',1);
+    req.onupgradeneeded = () => {
+      const store = req.result.createObjectStore('practice',{keyPath:'id'});
+      store.createIndex('student','student');
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+function transaction(mode, action) {
+  return new Promise((resolve,reject) => {
+    const tx = db.transaction('practice',mode);
+    const req = action(tx.objectStore('practice'));
+    tx.oncomplete = () => resolve(req.result);
+    tx.onabort = tx.onerror = () => reject(tx.error);
+  });
+}
+function status(text, warning=false) {
+  byId('status').textContent = text;
+  byId('status').classList.toggle('warn',warning);
+}
+async function save(invalidate=true) {
+  if (!draft) return;
+  const current = ++version;
+  const preview=byId('preview');
+  if (invalidate && !preview.hidden) {
+    URL.revokeObjectURL(preview.href);
+    preview.hidden=true;
+    preview.removeAttribute('href');
+  }
+  draft.updated = Date.now();
+  memory.set(draft.id,draft);
+  try {
+    await transaction('readwrite',store => store.put(draft));
+    if (version===current) status('✓ सराव जतन झाला');
+  } catch {
+    if (version===current) status('सराव जतन झाला नाही. पान बंद करण्यापूर्वी PDF डाउनलोड करा.',true);
+  }
+}
+// Use the existing game and Aksharmitra name lists. Keep drawings in IndexedDB.
+function readList(key) {
+  const values = JSON.parse(localStorage.getItem(key) || '[]');
+  if (!Array.isArray(values)) throw Error('Invalid profile list');
+  return values;
+}
+function remember(name) {
+  for (const key of [gamesKey,childrenKey]) {
+    try {
+      const list=readList(key);
+      if (list.some(p=>normalize(key===gamesKey?p.name:p)===normalize(name))) continue;
+      list.push(key===gamesKey?{name,best:{}}:name);
+      localStorage.setItem(key,JSON.stringify(list));
+    } catch { /* Handwriting can still be saved independently. */ }
+  }
+}
+function refreshNames() {
+  const values = new Map();
+  try { for (const p of readList(gamesKey)) values.set(normalize(p.name),p.name); } catch {}
+  try { for (const n of readList(childrenKey)) values.set(normalize(n),n); } catch {}
+  for (const item of memory.values()) values.set(item.student,item.name);
+  profiles.replaceChildren(new Option('नवीन खेळाडू',''));
+  for (const name of values.values()) profiles.add(new Option(name,name));
+  profiles.value=values.get(normalize(student.value)) || '';
+  byId('picker').hidden=!values.size;
+}
+function resetText() {
+  custom=source.value=assignment.value='';
+  source.readOnly=false;
+}
+profiles.onchange = () => {
+  student.value=profiles.value;
+  resetText();
+  savedWork();
+  if (!profiles.value) student.focus();
+};
+async function savedWork() {
+  const key = normalize(student.value);
+  const saved = byId('saved');
+  saved.replaceChildren();
+  if (!key) return;
+  let records = [];
+  if (db) {
+    try { records = await transaction('readonly',s=>s.index('student').getAll(key)); }
+    catch { saved.textContent = 'जतन केलेला सराव उघडता आला नाही.'; }
+  }
+  if (key !== normalize(student.value)) return;
+  const items = new Map(records.map(r=>[r.id,r]));
+  for (const item of memory.values()) if (item.student===key) items.set(item.id,item);
+  saved.replaceChildren();
+  for (const item of [...items.values()].sort((a,b)=>b.updated-a.updated)) {
+    const row = document.createElement('div'), open = document.createElement('button'), remove = document.createElement('button');
+    open.type = remove.type = 'button';
+    row.className = 'actions';
+    open.textContent = 'पुढे सुरू ठेवा · '+(item.label || item.text.slice(0,30))+' · '+num(item.index+1)+'/'+num(item.sentences.length);
+    open.onclick = () => start(item);
+    remove.textContent = 'हटवा';
+    remove.onclick = async () => {
+      if (!confirm('हा जतन केलेला सराव कायमचा हटवायचा का?')) return;
+      try {
+        if (db) await transaction('readwrite',s=>s.delete(item.id));
+        memory.delete(item.id);
+        row.remove();
+      } catch { alert('सराव हटवता आला नाही.'); }
+    };
+    row.append(open,remove);
+    saved.append(row);
+  }
+  return items;
+}
+
+function splitText(text,width) {
+  measure.font = modelFont;
+  const sentences = [];
+  for (const part of text.match(/[^।॥.!?…\n]+[।॥.!?…]*[”’"]*/gu) || []) {
+    if (!part.trim()) continue;
+    const rows = [];
     let line = '';
     function flush() {
-      if (line) rows.push({line, sentence:sentence.trim()});
+      if (line) rows.push({line,strokes:[]});
       line = '';
     }
-    for (const word of words) {
-      if (line && (line.split(' ').length >= 3 || width(line+' '+word) > limit)) flush();
+    for (const word of part.trim().split(/\s+/)) {
+      if (line && (line.split(' ').length>=5 || measure.measureText(line+' '+word).width>width-80)) flush();
       if (line) line += ' ';
-      for (const ch of chars(word)) {
-        if (width(line+ch) > limit && /[\p{L}\p{N}]/u.test(ch)) flush();
-        line += ch;
+      for (const {segment} of chars.segment(word)) {
+        if (measure.measureText(line+segment).width>width-80 && /[\p{L}\p{N}]/u.test(segment)) flush();
+        line += segment;
       }
     }
     flush();
+    sentences.push(rows);
   }
-  return rows;
+  return sentences;
 }
 
-// Thin the shaped text mask to its centre lines (Zhang-Suen).
-// Shaping a whole line preserves conjuncts, matras and the shared headline.
-function centreLines(bitmap, w) {
-  const pixels = bitmap.slice(), offsets = [-w,1-w,1,1+w,w,w-1,-1,-1-w];
-  let active = [];
-  for (let i=0; i<pixels.length; i++) if (pixels[i]) active.push(i);
-  let changed;
-  do {
-    changed = false;
-    for (const phase of [0,1]) {
-      const remove = [];
-      for (const i of active) {
-        let count = 0, starts = 0, last = pixels[i-w-1];
-        for (const offset of offsets) {
-          const bit = pixels[i+offset];
-          count += bit;
-          if (!last && bit) starts++;
-          last = bit;
-        }
-        if (count < 2 || count > 6 || starts !== 1) continue;
-        const n=pixels[i-w], e=pixels[i+1], s=pixels[i+w], l=pixels[i-1];
-        if (phase ? n*l*(e+s) : e*s*(n+l)) continue;
-        remove.push(i);
-      }
-      if (remove.length) {
-        changed = true;
-        for (const i of remove) pixels[i] = 0;
-        active = active.filter(i => pixels[i]);
-      }
+function progress() {
+  const rows = draft.sentences[draft.index], count = rows.filter(r=>r.strokes.length).length;
+  byId('progress').textContent = draft.name+' · वाक्य '+num(draft.index+1)+' / '+num(draft.sentences.length)+' · ओळी '+num(count)+' / '+num(rows.length);
+  byId('prev').disabled = !draft.index;
+  byId('next').disabled = count!==rows.length;
+  byId('next').textContent = draft.index===draft.sentences.length-1 ? 'पूर्ण करा · PDF ↓' : 'पुढील वाक्य →';
+}
+function addLine(row,i) {
+  const sheet = document.createElement('div');
+  sheet.className = 'sheet';
+  sheet.innerHTML = '<canvas class="model"></canvas><canvas class="ink grid"></canvas>'+
+    '<div class="tools"><span></span><button>↶ मागे</button><button>ओळ पुसा</button></div>';
+  const [model,ink] = sheet.querySelectorAll('canvas');
+  const [undo,clear] = sheet.querySelectorAll('button');
+  sheet.style.setProperty('--step', (8000/draft.width)+'cqw');
+  const h = 240;
+  model.width = ink.width = draft.width;
+  model.height = ink.height = h;
+  model.setAttribute('aria-label',row.line);
+  ink.setAttribute('aria-label','ओळ '+num(i+1)+' लिहा');
+  const ctx = model.getContext('2d'), pen = ink.getContext('2d');
+  ctx.font = modelFont;
+  ctx.fillStyle = navy;
+  const m = ctx.measureText(row.line);
+  const baseline = (h + m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+  ctx.fillText(row.line,38,baseline,draft.width-76);
+  function paint() {
+    pen.clearRect(0,0,ink.width,h);
+    for (const stroke of row.strokes) pathInk(pen,stroke,teal,6);
+    undo.disabled = clear.disabled = !row.strokes.length;
+    sheet.querySelector('span').textContent = (row.strokes.length?'✓ ':'')+'ओळ '+num(i+1);
+    progress();
+  }
+  function change(clearAll) {
+    if (activePen!==null) return;
+    if (clearAll) row.strokes=[]; else row.strokes.pop();
+    paint();
+    save();
+  }
+  undo.onclick = () => change(false);
+  clear.onclick = () => change(true);
+  function point(e) {
+    const r = ink.getBoundingClientRect();
+    return {x:Math.round((e.clientX-r.left)*ink.width/r.width),y:Math.round((e.clientY-r.top)*h/r.height)};
+  }
+  ink.onpointerdown = e => {
+    if (activePen!==null || e.button!==0) return;
+    activePen=e.pointerId;
+    ink.setPointerCapture(activePen);
+    row.strokes.push([point(e)]);
+    dot(pen,row.strokes.at(-1)[0],3,teal);
+  };
+  ink.onpointermove = e => {
+    if (e.pointerId!==activePen || !ink.hasPointerCapture(activePen)) return;
+    const samples=e.getCoalescedEvents?.(), stroke=row.strokes.at(-1);
+    for (const sample of samples?.length?samples:[e]) {
+      const p=point(sample), last=stroke.at(-1);
+      if (last.x===p.x && last.y===p.y) continue;
+      pathInk(pen,[last,p],teal,6);
+      stroke.push(p);
     }
-  } while (changed);
-  return active;
+  };
+  ink.onpointerup = ink.onpointercancel = ink.onlostpointercapture = e => {
+    if (activePen!==e.pointerId) return;
+    if (e.type==='pointerup') ink.onpointermove(e);
+    activePen=null;
+    paint();
+    save();
+  };
+  byId('sheets').append(sheet);
+  paint();
 }
-
-function showLine() {
-  const {line,sentence} = lines[index];
-  byId('prompt').textContent = sentence;
-  byId('progress').textContent = 'ओळ ' + num(index+1) + ' / ' + num(lines.length);
-  byId('next').textContent = index+1 === lines.length ? 'पूर्ण करा' : 'पुढील ओळ →';
-  bg.font = font;
-  const m = bg.measureText(line);
-  const w = Math.ceil(Math.max(m.width,m.actualBoundingBoxRight)+Math.max(0,m.actualBoundingBoxLeft)+60);
-  const h = Math.ceil(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent + 70);
-  paper.width = ink.width = w;
-  paper.height = ink.height = h;
-  byId('pad').style.maxWidth = w+'px';
-  bg.font = font;
-  const x = 30 + Math.max(0,m.actualBoundingBoxLeft), y = 35+m.actualBoundingBoxAscent;
-  bg.fillText(line,x,y);
-  const rgba = bg.getImageData(0,0,w,h).data;
-  mask = Uint8Array.from({length:w*h}, (_,i) => Number(rgba[i*4+3] >= 128));
-  bg.clearRect(0,0,w,h);
-  bg.lineJoin = 'round';
-  bg.strokeStyle = '#b57648';
-  bg.lineWidth = 3;
-  bg.strokeText(line,x,y);
-  bg.fillStyle = '#fffaf3';
-  bg.fillText(line,x,y);
-
-  // Approximate character boundaries by shaped advances, never by code units.
-  targets = [];
-  let prefix = '';
-  byId('points').replaceChildren();
-  for (const ch of chars(line)) {
-    prefix += ch;
-    if (!/[\p{L}\p{N}]/u.test(ch)) continue;
-    const label = document.createElement('span');
-    byId('points').append(label);
-    targets.push({ch, end:x+width(prefix), dots:[], label});
-  }
-  const spacing = new Uint8Array(w*h);
-  for (const i of centreLines(mask,w)) {
-    if (spacing[i]) continue;
-    const px=i%w, py=Math.floor(i/w);
-    const group = targets.find(t => px < t.end) || targets.at(-1);
-    // Punctuation remains visible but carries no points.
-    if (!group || px > group.end+3) continue;
-    group.dots.push({x:px,y:py});
-    dot(bg,{x:px,y:py},1.7,'#96572c');
-    for (let dy=-7; dy<=7; dy++) {
-      const dx=Math.floor(Math.sqrt(49-dy*dy));
-      spacing.fill(1,i+dy*w-dx,i+dy*w+dx+1);
-    }
-  }
-  pointer = null;
-  strokes = [];
-  redraw();
-}
-
-function scoreLine() {
-  frame = 0;
-  // Compare both coverage and precision, without imposing stroke order.
-  const trace = strokes.flatMap(stroke => resample(stroke,3));
-  let inside = 0;
-  for (const p of trace) {
-    if (p.x>=0 && p.x<ink.width && p.y>=0 && p.y<ink.height &&
-        mask[Math.floor(p.y)*ink.width+Math.floor(p.x)]) inside++;
-  }
-  const precision = inside / Math.max(1,trace.length);
-  points = 0;
-  for (const t of targets) {
-    const hits = t.dots.filter(d => trace.some(p => (p.x-d.x)**2+(p.y-d.y)**2 <= 100)).length;
-    const value = Math.round(10*Math.min(1,hits/Math.max(1,t.dots.length)/.9)*Math.sqrt(precision));
-    t.label.textContent = t.ch+' · '+num(value);
-    t.label.classList.toggle('good',value>=7);
-    points += value;
-  }
-  byId('score').textContent = 'गुण '+num(points)+' / '+num(targets.length*10);
-  byId('next').disabled = !trace.length;
-  byId('finish').disabled = !trace.length && !history.length;
-  byId('undo').disabled = byId('clear').disabled = !trace.length;
-}
-function redraw() {
-  cancelAnimationFrame(frame);
-  pen.clearRect(0,0,ink.width,ink.height);
-  for (const stroke of strokes) pathInk(pen,stroke,teal,5);
-  scoreLine();
-}
-function point(e) {
-  const r = ink.getBoundingClientRect();
-  return {x:(e.clientX-r.left)*ink.width/r.width, y:(e.clientY-r.top)*ink.height/r.height};
-}
-ink.onpointerdown = e => {
-  if (pointer !== null || e.button !== 0) return;
-  pointer = e.pointerId;
-  ink.setPointerCapture(pointer);
-  strokes.push([point(e)]);
-  dot(pen,strokes.at(-1)[0],2.5,teal);
-};
-ink.onpointermove = e => {
-  if (pointer !== e.pointerId) return;
-  const stroke = strokes.at(-1);
-  const samples = e.getCoalescedEvents?.();
-  for (const event of samples?.length ? samples : [e]) {
-    const p = point(event), last = stroke.at(-1);
-    if (dist(last,p)<.7) continue;
-    pathInk(pen,[last,p],teal,5);
-    stroke.push(p);
-  }
-  if (!frame) frame = requestAnimationFrame(scoreLine);
-};
-ink.onpointerup = ink.onpointercancel = ink.onlostpointercapture = e => {
-  if (pointer !== e.pointerId) return;
-  if (e.type==='pointerup') ink.onpointermove(e);
-  if (e.type==='pointercancel') strokes.pop();
-  pointer = null;
-  redraw();
-};
-byId('undo').onclick = () => { if (pointer===null) { strokes.pop(); redraw(); } };
-byId('clear').onclick = () => { if (pointer===null) { strokes=[]; redraw(); } };
-
-function display(id) {
-  for (const view of ['setup','work','result']) byId(view).hidden = view !== id;
+function render() {
+  byId('sheets').replaceChildren();
+  draft.sentences[draft.index].forEach(addLine);
   window.scrollTo(0,0);
+  save();
 }
-function snapshot() {
-  return {text:lines[index].line, image:ink.toDataURL(), points, max:10*targets.length};
+function start(item) {
+  remember(item.name);
+  draft=item;
+  byId('setup').hidden=true;
+  byId('work').hidden=false;
+  render();
 }
-function certificate() {
-  if (pointer!==null) return;
-  const records = strokes.length ? [...history,snapshot()] : history;
-  const examples = byId('examples');
-  examples.replaceChildren();
-  let total=0, maximum=0;
-  for (const item of records) {
-    total += item.points;
-    maximum += item.max;
-    const figure = document.createElement('figure'), caption = document.createElement('figcaption');
-    caption.textContent = item.text+'  ·  '+num(item.points)+' / '+num(item.max);
-    const sample = new Image();
-    sample.src = item.image;
-    sample.alt = 'हस्ताक्षर';
-    figure.append(caption,sample);
-    examples.append(figure);
-  }
-  byId('who').textContent = byId('student').value.trim();
-  byId('date').textContent = new Date().toLocaleString('mr-IN',{dateStyle:'long',timeStyle:'short'});
-  byId('total').textContent = 'गुण '+num(total)+' / '+num(maximum)+' · सराव केलेल्या ओळी '+num(records.length)+' / '+num(lines.length);
-  display('result');
-}
-byId('finish').onclick = certificate;
-byId('next').onclick = () => {
-  if (pointer!==null) return;
-  if (index+1===lines.length) return certificate();
-  history.push(snapshot());
-  index++;
-  showLine();
+for (const [i,item] of homework.entries()) assignment.add(new Option(item.label,String(i)));
+assignment.onchange = () => {
+  if (!source.readOnly) custom=source.value;
+  source.readOnly = assignment.value!=='';
+  source.value = source.readOnly ? homework[assignment.value].text : custom;
 };
-byId('back').onclick = () => display('work');
-byId('print').onclick = () => window.print();
-byId('restart').onclick = () => display('setup');
-byId('edit').onclick = () => {
-  if ((!history.length && !strokes.length) || confirm('आताचा सराव पुसून मजकूर बदलायचा का?')) display('setup');
+student.oninput = () => {
+  if (profiles.value) resetText();
+  profiles.value='';
+  savedWork();
 };
+const ready = openDatabase().then(connection=>{db=connection;}).catch(()=>{});
+ready.then(()=>{refreshNames();savedWork();});
 byId('setup').onsubmit = async e => {
   e.preventDefault();
-  const text = byId('source').value.trim();
-  if (!byId('student').value.trim()) return byId('student').focus();
+  const name=student.value.trim(), text=source.value.trim();
+  if (!name) return student.focus();
   if (!/[\p{L}\p{N}]/u.test(text)) return alert('सरावासाठी मजकूर लिहा.');
-  await document.fonts.load(font,'मराठी').catch(()=>{});
-  bg.font = font;
-  lines = wrap(text,Math.min(1040,Math.max(360,innerWidth*1.35))).filter(row=>/[\p{L}\p{N}]/u.test(row.line));
-  index=0;
-  history=[];
-  display('work');
-  showLine();
+  await ready;
+  await document.fonts.load(modelFont,'मराठी').catch(()=>{});
+  const label=homework[assignment.value]?.label || '';
+  const items=await savedWork();
+  if (!items) return;
+  const existing=[...items.values()].find(r=>r.text===text && r.label===label);
+  if (existing) return start(existing);
+  const width=innerWidth<670 ? 960 : 1600;
+  start({id:crypto.randomUUID?.() || Date.now().toString(36),student:normalize(name),name,text,label,width,index:0,sentences:splitText(text,width)});
 };
+byId('home').onclick = async () => {
+  if (activePen!==null) return;
+  await save();
+  draft=null;
+  resetText();
+  byId('work').hidden=true;
+  byId('setup').hidden=false;
+  refreshNames();
+  savedWork();
+  window.scrollTo(0,0);
+};
+byId('prev').onclick = () => { if (activePen===null && draft.index>0) {draft.index--;render();} };
+byId('next').onclick = () => {
+  if (activePen!==null) return;
+  if (draft.index===draft.sentences.length-1) return byId('pdf').click();
+  draft.index++;
+  render();
+};
+byId('pdf').onclick = async () => {
+  if (activePen!==null) return;
+  byId('pdf').disabled=true;
+  try {
+    const preview=byId('preview');
+    if (!preview.hidden) URL.revokeObjectURL(preview.href);
+    preview.href=await writingPDF(draft);
+    preview.hidden=false;
+    preview.scrollIntoView({block:'nearest'});
+  }
+  catch { alert('PDF तयार झाला नाही. कृपया पुन्हा प्रयत्न करा.'); }
+  finally { byId('pdf').disabled=false; }
+};
+setInterval(()=>{if (activePen!==null) save();},1500);
+window.addEventListener('pagehide',()=>save(false));
+document.addEventListener('visibilitychange',()=>{if (document.hidden) save(false);});

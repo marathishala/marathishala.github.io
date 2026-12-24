@@ -21,3 +21,15 @@ After the pass checks, up to 7 points reflect the distance from the guide to the
 ## Verification
 
 Run `node verify.cjs` with Node.js 20 or newer. No packages are needed. It checks 519 forms across 14,130 synthetic cases. The tests do not simulate real children's handwriting, physical tablet sensors or browser layout.
+
+## लिखाणाचा सराव · Freehand writing
+
+Edit **aksharmitra/homework.js** in UTF-8. Add an entry inside the array for each exercise, for example
+
+```js
+{ label: 'Homework 21 Jan', text: 'मला मराठी आवडते. मी रोज लिहितो.' },
+```
+
+Use a unique label, keep the trailing comma and use `\n` for a new paragraph. Publish the file and reload the page. These texts are public. Keep personal details out of them. Existing drafts retain their original text.
+
+Select or enter a name to resume saved work. Each exercise saves locally after strokes and sentence changes. Use the same browser and site. Download the PDF before clearing site data. A green check marks a line with ink. The teacher reviews handwriting against the model, with no automatic accuracy grade.

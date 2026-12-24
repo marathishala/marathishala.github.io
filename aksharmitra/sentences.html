@@ -6,31 +6,32 @@
   <title>लिखाणाचा सराव · अक्षरमित्र</title>
   <link rel="stylesheet" href="../school.css">
   <style>
-    main {max-width:1120px;margin:auto;text-align:center}
+    main {max-width:1500px;margin:auto;text-align:center}
     nav,.actions {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
     .actions {justify-content:center;margin-top:16px}
     #setup {max-width:610px;margin:2vh auto}
     textarea {width:100%;font:inherit;font-size:1.2rem;padding:12px;border:1px solid #a47754;border-radius:12px;resize:vertical}
     .brand {width:94px;border-radius:15px}
-    #work {padding:clamp(7px,2vw,22px)}
+    #work {padding:clamp(6px,1vw,18px)}
     #work .primary {width:auto}
-    #prompt {font-size:1.5rem;margin:10px;overflow-wrap:anywhere}
-    #pad {position:relative;margin:12px auto;background:white;outline:2px solid var(--line);border-radius:16px;overflow:hidden}
-    canvas {display:block;width:100%}
-    #ink {position:absolute;inset:0;touch-action:none;cursor:crosshair}
-    #points {display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:14px auto}
-    #points span {padding:4px 10px;background:#fff0df;border-radius:10px}
-    #points .good {background:#d6f4e9;color:#005b55}
-    #award {border:5px double #c98149;overflow-wrap:anywhere}
-    #award h2,#score {color:#005b55}
-    figure {margin:14px auto;border-top:1px solid var(--line);padding-top:10px;break-inside:avoid}
-    figure img {display:block;width:100%;max-height:150px;object-fit:contain}
-    @media print {
-      body {padding:0;background:white}
-      nav,.actions {display:none}
-      #award {box-shadow:none;padding:10mm}
-      figure img {max-height:32mm}
-    }
+    #status {color:#005b55;font-size:.95rem;min-height:1.6em}
+    #status.warn {color:#a1350c}
+    #saved {margin:14px 0}
+    #saved button {max-width:100%;overflow-wrap:anywhere}
+    .sheet {margin:14px 0 24px;break-inside:avoid;scroll-snap-align:start}
+    .grid {border:1px solid #e6bd96;border-radius:12px;overflow:hidden;
+      background-image:linear-gradient(#d8975f40 1px,transparent 1px),linear-gradient(90deg,#d8975f40 1px,transparent 1px);
+      background-size:var(--step) var(--step)}
+    canvas {display:block;width:100%;height:auto}
+    .ink {background-color:#fffdf9;touch-action:none;cursor:crosshair;margin-top:6px}
+    .model {background-color:#fff4df}
+    .tools {display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:6px}
+    .tools span {margin-right:auto;color:#005b55}
+    .tools button {min-height:38px;padding:5px 12px;font-size:.95rem}
+    button:disabled {opacity:.55}
+    #sheets {container-type:inline-size}
+    #preview[hidden] {display:none}
+    @media(max-height:500px){#sheets {max-width:185svh;margin:auto}}
   </style>
 </head>
 <body>
@@ -39,50 +40,35 @@
   <form id="setup" class="panel" autocomplete="off">
     <img class="brand" src="../msalogo-400.jpg" alt="मराठी शाळा ऑस्ट्रिया">
     <h1>लिखाणाचा सराव</h1>
-    <p>अक्षरमित्र · बाणांशिवाय लिहिण्याचा सराव</p>
-    <label for="student">प्रमाणपत्रासाठी नाव</label>
-    <input id="student" type="text" maxlength="60" required>
-    <label for="source">मराठी मजकूर लिहा किंवा इथे पेस्ट करा</label>
-    <textarea id="source" rows="5" required spellcheck="false" placeholder="माझे घर सुंदर आहे. मला मराठी आवडते!"></textarea>
-    <p>प्रत्येक अक्षराला १० गुण. सराव या पानावरच राहील.</p>
+    <p>वरची ओळ वाचा आणि खालील चौकटीत लिहा.</p>
+    <div id="picker" hidden>
+      <label for="profiles">जतन केलेली नावे</label>
+      <select id="profiles"></select>
+    </div>
+    <label for="student">विद्यार्थ्याचे नाव</label>
+    <input id="student" type="text" maxlength="64" required placeholder="इथे नाव लिहा" dir="auto">
+    <div id="saved"></div>
+    <label for="assignment">गृहपाठ निवडा किंवा स्वतःचा मजकूर द्या</label>
+    <select id="assignment"><option value="">स्वतःचा मजकूर</option></select>
+    <label for="source">सरावाचा मजकूर</label>
+    <textarea id="source" rows="5" required spellcheck="false" placeholder="इथे मराठी मजकूर पेस्ट करा."></textarea>
+    <p>मजकूर आणि हस्ताक्षर या ब्राउझरमध्ये नावानुसार जतन होईल.</p>
     <button class="primary">सराव सुरू करा</button>
   </form>
   <section id="work" class="panel" hidden>
-    <strong id="progress"></strong>
-    <h1 id="prompt"></h1>
-    ठिपक्यांवरून गिरवा. शिरोरेषा सलग काढू शकता.
-    <div id="pad">
-      <canvas id="paper" aria-hidden="true"></canvas>
-      <canvas id="ink" aria-label="वाक्य गिरवण्यासाठी लेखन फलक"></canvas>
-    </div>
-    <div id="points"></div>
-    <strong id="score"></strong>
+    <nav><button id="home">← माझा सराव</button><strong id="progress"></strong><button id="pdf">प्रमाणपत्र ↓ PDF</button></nav>
+    <a id="preview" target="_blank" rel="noopener" hidden>PDF उघडा ↗</a>
+    <div id="status" role="status"></div>
+    <div id="sheets"></div>
     <div class="actions">
-      <button id="undo">↶ मागे</button><button id="clear">पुसा</button>
-      <button id="next" class="primary">पुढील ओळ →</button>
-      <button id="finish">प्रमाणपत्र पहा</button>
-      <button id="edit">मजकूर बदला</button>
-    </div>
-  </section>
-  <section id="result" hidden>
-    <article id="award" class="panel">
-      <img class="brand" src="../msalogo-400.jpg" alt="मराठी शाळा ऑस्ट्रिया">
-      <h1>लिखाणाच्या सरावाचे प्रमाणपत्र</h1>
-      <h2 id="who"></h2>
-      <p id="date"></p>
-      <h2 id="total"></h2>
-      <h3>सरावाचा मजकूर आणि माझे हस्ताक्षर</h3>
-      <div id="examples"></div>
-    </article>
-    <div class="actions">
-      <button id="back">सरावाकडे परत</button>
-      <button id="print" class="primary">प्रिंट / PDF</button>
-      <button id="restart">नवीन सराव</button>
+      <button id="prev">← मागील वाक्य</button>
+      <button id="next" class="primary">पुढील वाक्य →</button>
     </div>
   </section>
 </main>
-<script src="paths.js"></script>
+<script src="homework.js"></script>
 <script src="guide.js"></script>
+<script src="writing-pdf.js"></script>
 <script src="sentences.js"></script>
 </body>
 </html>
