@@ -77,8 +77,9 @@
                   <div class="metric-chip score-chip"><span class="metric-label">स्मार्ट गुण</span><strong><span id="live-score">०.०</span><small> / १०</small></strong></div>
                 </div>
                 <div class="score-breakdown">
-                  <div class="score-part"><span>आकार-जुळणी</span><strong id="match-score">०.० / ७</strong></div>
-                  <div class="score-part"><span>वेळेचे गुण</span><strong id="time-score">३.० / ३</strong></div>
+                  <div class="score-part"><span>अचूकता</span><strong id="match-score">०.० / ५</strong></div>
+                  <div class="score-part"><span>वेग</span><strong id="time-score">०.० / ३</strong></div>
+                  <div class="score-part"><span>योग्य लेखन</span><strong id="technique-score">☆ ० / २</strong></div>
                   <div class="match-track"><div id="match-fill"></div></div>
                 </div>
               </div>
@@ -87,7 +88,10 @@
                 <canvas id="draw-canvas" width="900" height="560" aria-label="मराठी अक्षर गिरवण्यासाठी लेखन फलक"></canvas>
               </div>
               <div class="board-bottomline">
-                <div class="notes"><b id="board-instruction"></b><span id="feedback-message" role="status"></span></div>
+                <div id="feedback-panel">
+                  <div class="notes"><b id="board-instruction"></b><span id="feedback-message" role="status"></span></div>
+                  <button class="next-button ready" id="bonus-next" type="button" hidden>पुढील रूप →</button>
+                </div>
                 <div class="board-controls">
                   <button class="secondary-button" id="undo-button" type="button">↶ मागे</button>
                   <button class="clear-button" id="clear-button" type="button">पुसा</button>
@@ -96,6 +100,7 @@
             </div>
     </main>
 
+    <div id="drawing-warning" role="alert" hidden>हस्ताक्षराचा नमुना जतन झाला नाही. ब्राउझरमधील जागा आणि परवानग्या तपासा.</div>
     <div id="score-hint" hidden></div>
   </div>
 
@@ -122,11 +127,11 @@
         <ol>
           <li>‘क्रम पाहा’ दाबा. क्रमांक आणि बाण पाहून केशरी ठिपक्यापासून गिरवा.</li>
           <li>आधी अक्षराची वळणे व दांडी, मग काना, मात्रा, वेलांटी किंवा इतर खुणा लिहा. शेवटी शिरोरेषा डावीकडून उजवीकडे काढा.</li>
-          <li>अचूकतेसाठी ७ आणि वेळेसाठी ३ गुण मिळू शकतात. चूक झाल्यास ‘मागे’ दाबा. ‘पुसा’ दाबल्यावर वेळही शून्य होते.</li>
+          <li>अचूकतेसाठी <span id="accuracy-max">५</span>, वेगासाठी <span id="speed-max">३</span> आणि योग्य आकार, क्रम व दिशेसाठी <span id="technique-max">२</span> जादा गुण व एक तारा मिळतो. फक्त लिहितानाच वेळ मोजली जाते. चूक झाल्यास ‘मागे’ दाबा. ‘पुसा’ दाबल्यावर वेळही शून्य होते.</li>
           <li>‘पुढील रूप’ दाबल्यावर दिसणारे गुण (शून्यसुद्धा) जतन होतात. सर्व ५१९ रूपांना गुण मिळाल्यावर कमी सरासरीची रूपे आधी येतात. व्यंजन निवडल्यास त्याची चौदाखडी क्रमाने येते.</li>
         </ol>
       </section>
-      <p class="privacy-note">नावे आणि गुण फक्त या ब्राउझरमध्ये जतन होतात.</p>
+      <p class="privacy-note">नावे, गुण आणि ‘पुढील रूप’ दाबल्यावर जतन होणारे हस्ताक्षराचे नमुने फक्त या ब्राउझरमध्ये जतन होतात.</p>
       <p class="privacy-policy-link"><a href="../privacy.html" target="_blank" rel="noopener noreferrer">गोपनीयता धोरण / Privacy Policy</a></p>
       <p class="font-privacy-note">Google Fonts CDN · <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a></p>
       <div class="credits">Design by Sagar Kale · Implementation by ChatGPT (OpenAI, 2026) · © 2026 Marathi Shala Austria</div>
@@ -138,6 +143,11 @@
     <div class="certificate-panel">
       <div class="certificate-toolbar">
         <button class="close-certificate" id="close-certificate-button" type="button">✕ बंद करा</button>
+        <select id="sample-filter" aria-label="प्रत्येक रूपाचे हस्ताक्षराचे नमुने">
+          <option value="0">सर्व नमुने</option>
+          <option value="3">शेवटचे ३ नमुने</option>
+          <option value="1">शेवटचा नमुना</option>
+        </select>
         <button class="print-certificate" id="print-certificate-button" type="button">⎙ प्रिंट / PDF</button>
       </div>
       <div class="certificate-sheet" id="certificate-sheet">
@@ -150,13 +160,10 @@
           <h2 id="certificate-student-name">विद्यार्थ्याचे नाव</h2>
           <p class="certificate-date" id="certificate-date">दिनांक</p>
           <div class="certificate-summary" id="certificate-summary"></div>
-          <h3>प्रत्येक अक्षररूपाचे स्वतंत्र गुण व प्रयत्न</h3>
-          <div class="certificate-table-wrap">
-            <table class="certificate-table">
-              <thead><tr><th>मुळाक्षर</th><th>रूप</th><th>प्रयत्न</th><th>एकूण गुण</th><th>सरासरी</th><th>सर्वोत्तम</th></tr></thead>
-              <tbody id="certificate-rows"></tbody>
-            </table>
-          </div>
+          <p id="legacy-note" hidden>जुन्या प्रयत्नांचे गुण सरासरीत धरले आहेत. तारे मोजताना जुने प्रयत्न धरलेले नाहीत.</p>
+          <h3 id="drawing-heading">हस्ताक्षरातील प्रगती</h3>
+          <p id="drawing-status" role="status"></p>
+          <div id="drawing-list"></div>
           <p class="certificate-footer">सरावाने अक्षर सुंदर होते! • मुळाक्षरे: ५१ • प्रत्येक अक्षररूपाची स्वतंत्र नोंद • एकूण सराव रूपे: ५१९</p>
         </div>
       </div>
@@ -167,6 +174,7 @@
   <script src="paths.js"></script>
   <script src="score.js"></script>
   <script src="guide.js"></script>
+  <script src="history.js"></script>
   <script src="app.js"></script>
 
 </body>

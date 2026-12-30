@@ -58,14 +58,6 @@
 .summary-tile strong { display:block; color:var(--muted); font:750 17px Inter,var(--devanagari); }
 .summary-tile span { display:block; margin-top:2px; color:var(--muted); font:9px var(--devanagari); }
 .certificate-border h3 { margin:10px 0 7px; color:var(--muted); font:700 12px var(--devanagari); text-align:left; }
-.certificate-table-wrap { width:100%; overflow:visible; }
-.certificate-table { width:100%; border-collapse:collapse; color:var(--muted); font:10px var(--devanagari); }
-.certificate-table th { padding:6px 5px; background:var(--peach); color:var(--muted); font-weight:700; }
-.certificate-table td { padding:4px 5px; border-bottom:1px solid #eeeae2; }
-.certificate-table td:first-child { color:var(--ink); font:700 15px var(--devanagari); }
-.certificate-table td.form-glyph-cell { color:var(--ink); font:700 13px var(--devanagari); }
-.certificate-table tbody tr:nth-child(even) { background:#fcfaf6; }
-.certificate-table .not-attempted { color:var(--muted); }
 .certificate-footer { margin:13px 0 0; color:var(--orange); font:10px var(--devanagari); }
 @media print {
   @page { size: A4 landscape; margin: 9mm; }
@@ -84,13 +76,6 @@
   .summary-tile { padding:5px !important; }
   .summary-tile strong { font-size:14px !important; }
   .certificate-border h3 { margin:5px 0 4px !important; }
-  .certificate-table { font-size:8.5px !important; }
-  .certificate-table th,.certificate-table td { padding:2px 4px !important; }
-  .certificate-table td:first-child { font-size:12px !important; }
-  .certificate-table td.form-glyph-cell { font-size:11px !important; }
-  .certificate-table thead { display:table-header-group; }
-  .certificate-table tbody { display:table-row-group; }
-  .certificate-table tr { break-inside:avoid; }
   .certificate-footer { margin-top:6px !important; }
 }
 body{margin:0;color:var(--ink);font:500 16px/1.45 var(--devanagari);background:#fff8ed}
@@ -141,7 +126,7 @@ canvas{display:block;position:absolute;top:50%;left:50%;transform:translate(-50%
 .ready{background:var(--success)}
 .board-stage{grid-template-rows:auto minmax(0,1fr) auto}
 .board-score-row,.live-metrics,.score-breakdown{display:flex;gap:clamp(10px,2vw,35px);align-items:center}
-.score-breakdown{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px;flex:1}
+.score-breakdown{display:grid;grid-template-columns:repeat(3,1fr);gap:5px 8px;flex:1}
 .match-track{grid-column:1/-1}
 .metric-chip,.score-part{display:grid;font-size:14px;color:var(--muted);gap:2px}
 .metric-chip strong{font-size:clamp(22px,2.35vw,38px);line-height:1.25;color:var(--ink)}
@@ -182,7 +167,7 @@ canvas{display:block;position:absolute;top:50%;left:50%;transform:translate(-50%
 .privacy-policy-link,.credits{text-align:center;font-size:12px;margin-top:5px}
 .credits{color:var(--muted);font-size:9px}
 a{color:var(--orange)}
-.certificate-toolbar button,.certificate-table,.certificate-table td.form-glyph-cell{font-size:14px}
+.certificate-toolbar button{font-size:14px}
 @media(max-height:735px){
  .topbar{min-height:60px}
  .lesson-side-panel,.board-stage{padding:11px;gap:6px}
@@ -246,3 +231,60 @@ a{color:var(--orange)}
 .privacy-footnote{border-top:1px solid var(--rule);padding-top:18px}
 .privacy-card a{font-weight:600;text-underline-offset:3px}
 @media(prefers-reduced-motion:reduce){.progress-fill,#match-fill{transition:none}}
+
+/* Handwriting history. SVG stays sharp in tablet screenshots and printed PDFs. */
+#drawing-warning{position:fixed;bottom:1rem;left:1rem;right:1rem;padding:8px;color:#742600;background:#ffead5;pointer-events:none}
+#drawing-heading{font-size:20px;margin-top:24px}
+#drawing-status{font-size:14px;color:var(--muted);text-align:left}
+#drawing-list h4{margin:18px 0 6px;text-align:left;font-size:21px;color:var(--orange);break-after:avoid}
+#drawing-list section>div{display:flex;flex-wrap:wrap;gap:8px}
+#drawing-list figure{margin:0;width:calc(20% - 7px);min-width:126px;border:1px solid var(--rule);border-radius:11px;overflow:hidden;background:white;break-inside:avoid}
+#drawing-list svg{width:100%;display:block;stroke:#005b55;stroke-width:11;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#drawing-list figcaption{padding:5px 2px;background:#fff2e4;color:var(--ink);font-size:13px}
+#drawing-list time{display:block;color:var(--muted);font-size:12px}
+@media print{
+  #drawing-list section>div{display:block;text-align:left}
+  #drawing-list figure{display:inline-block;vertical-align:top;text-align:center;margin:0 6px 6px 0;width:17%;min-width:0}
+  #drawing-list figcaption,#drawing-list time{font-size:10px}
+  .certificate-panel{display:block}
+}
+
+/* Reserve the same space on pen lifts so the tracing surface stays put. */
+#feedback-panel{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:1;min-width:0;border-radius:12px;padding:4px 8px}
+#feedback-panel.success{background:#e2f5ee}
+#feedback-panel.success #feedback-message{color:#07574c;font-weight:750;font-size:1.04em}
+#feedback-panel.warning{background:#ffead5}
+#feedback-panel.warning #feedback-message{color:#873300;font-weight:650}
+#bonus-next{white-space:nowrap;font-size:15px}
+#technique-score.earned{color:#925000}
+@media(min-width:660px){.board-bottomline{height:clamp(58px,5vw,76px)}}
+@media(prefers-reduced-motion:no-preference){
+  #feedback-panel.success{animation:celebrate .55s ease-out}
+  @keyframes celebrate{from{box-shadow:0 0 0 4px #f4bc42;background:#fff0ba}to{box-shadow:0 0 0 0 transparent}}
+}
+#sample-filter{color:var(--ink);font:650 15px var(--devanagari);background:#fff8ed;border:1px solid var(--edge);border-radius:10px;padding:6px 12px}
+.certificate-border img{max-width:100%;width:145px;height:auto}
+#legacy-note{font-size:13px;color:var(--muted);text-align:left}
+#drawing-list h4{display:flex;align-items:center;gap:clamp(10px,2vw,24px);background:#fff1df;padding:6px 12px;border-radius:10px}
+#drawing-list h4 strong{font-size:29px;min-width:64px}
+#drawing-list h4 span{font-size:15px;color:var(--ink);font-weight:600}
+#drawing-list h4 span:last-child{margin-left:auto;color:#804600}
+#drawing-list section>p{text-align:left;font-size:13px;color:var(--muted);margin:4px 0 8px}
+#drawing-list figure.starred{border:2px solid #d59a28}
+#drawing-list .starred figcaption{background:#fff1c8;color:#704000}
+@media(max-width:659px){
+ .certificate-toolbar{flex-wrap:wrap}
+ .board-score-row{flex-wrap:wrap}
+ .score-breakdown{min-width:225px}
+ #drawing-list h4{flex-wrap:wrap}
+ #drawing-list figure{min-width:0;width:calc(50% - 5px)}
+}
+@media print{
+ #certificate-overlay:not([hidden]){position:static!important;height:auto!important}
+ .certificate-border img{width:24mm}
+ #drawing-list h4{margin-top:8px;padding:3px 8px;border-bottom:1px solid var(--edge);break-after:avoid}
+ #drawing-list h4 strong{font-size:21px}
+ #drawing-list h4 span{font-size:12px}
+ #drawing-list section>p{break-before:avoid}
+ #drawing-list figure{page-break-inside:avoid}
+}

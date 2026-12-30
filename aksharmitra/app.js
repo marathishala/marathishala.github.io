@@ -99,7 +99,7 @@ const W = 900;
 const H = 560;
 const CHILDREN_INDEX_KEY = 'akshar-mitra:children:v3';
 const PROFILE_PREFIX = 'akshar-mitra:profile:v3:';
-const TIMER_BONUS_WINDOW_MS = 90_000; // Full 3 points at the start; decreases to zero over 90 seconds.
+const accuracyPoints = 10 - TRACING.timePoints - TRACING.techniquePoints;
 const $ = (id) => document.getElementById(id);
 const grid = $('letter-grid');
 const guideCanvas = $('guide-canvas');
@@ -123,9 +123,8 @@ let isDrawing = false;
 let template = { points: [], bounds: null, headline: null };
 let activeProfile = null;
 let activeProfileStorageKey = null;
-let timerStartedAt = 0;
-let timerPausedAt = 0;
-let certificatePausedTimer = false;
+let penDownAt = null;
+let writingTime = 0;
 let latestMetrics = emptyMetrics();
 let metricsDirty = true;
 
@@ -151,7 +150,7 @@ function storageKeyForName(name) {
 }
 
 function emptyStats() {
-  return { attempts: 0, totalScore: 0, averageScore: 0, bestScore: 0, lastScore: 0, lastAttemptAt: null, positiveAttempts: 0 };
+  return { stars: 0, ratedAttempts: 0, attempts: 0, totalScore: 0, averageScore: 0, bestScore: 0, lastScore: 0, lastAttemptAt: null, positiveAttempts: 0 };
 }
 
 function createEmptyProfile(name) {
@@ -215,6 +214,9 @@ function loadOrCreateProfile(name) {
       const formAttempts = Math.max(0, Number(source.attempts) || 0);
       const formTotal = Math.max(0, Number(source.totalScore) || 0);
       validForms[form.id] = {
+        // Old scores have no technique rating, including old perfect scores.
+        ratedAttempts: Math.min(formAttempts, Math.max(0,Number(source.ratedAttempts)||0)),
+        stars: Math.min(formAttempts, Math.max(0,Number(source.stars)||0)),
         attempts: formAttempts,
         totalScore: formTotal,
         averageScore: formAttempts ? formTotal / formAttempts : 0,
@@ -249,7 +251,7 @@ function loadOrCreateProfile(name) {
 
 function statsFor(letterOrChar) {
   const ch = typeof letterOrChar === 'string' ? letterOrChar : letterOrChar.ch;
-  if (!activeProfile) return { attempts: 0, totalScore: 0, averageScore: 0, bestScore: 0, lastScore: 0, lastAttemptAt: null, positiveAttempts: 0 };
+  if (!activeProfile) return { stars: 0, ratedAttempts: 0, attempts: 0, totalScore: 0, averageScore: 0, bestScore: 0, lastScore: 0, lastAttemptAt: null, positiveAttempts: 0 };
   return activeProfile.characters[ch] || (activeProfile.characters[ch] = { ...emptyStats(), forms: {} });
 }
 
@@ -334,9 +336,8 @@ function setLetterPicker(expanded) {
 }
 
 function startLessonTimer() {
-  timerPausedAt = 0;
-  certificatePausedTimer = false;
-  timerStartedAt = 0;
+  penDownAt = null;
+  writingTime = 0;
   updateLiveScore();
 }
 
@@ -416,6 +417,7 @@ function renderLesson() {
 }
 
 function clearDrawing(){
+  if(isDrawing)return;
   stopPreview();
   strokes=[];currentStroke=null;isDrawing=false;
   drawCtx.clearRect(0,0,W,H);
@@ -424,19 +426,7 @@ function clearDrawing(){
 }
 function measureTrace(){return compareInk(template,strokes)}
 function elapsedMilliseconds() {
-  const now = timerPausedAt || performance.now();
-  return timerStartedAt ? Math.max(0, now - timerStartedAt) : 0;
-}
-
-function resumeTimerForCorrection() {
-  if (!timerPausedAt || !timerStartedAt) return;
-  timerStartedAt += performance.now() - timerPausedAt;
-  timerPausedAt = 0;
-  updateLiveScore();
-}
-
-function timerPoints() {
-  return 3 * Math.max(0, 1 - elapsedMilliseconds() / TIMER_BONUS_WINDOW_MS);
+  return writingTime + (penDownAt===null ? 0 : performance.now()-penDownAt);
 }
 
 function formatClock(milliseconds) {
@@ -447,33 +437,42 @@ function formatClock(milliseconds) {
 }
 
 function currentScoreParts(){
-  const possibleMatchPoints = 7 * latestMetrics.quality / 100;
-  const speedPoints = timerPoints();
-  const smartScore = latestMetrics.accepted ? possibleMatchPoints + speedPoints : 0;
-  return {possibleMatchPoints,speedPoints,smartScore};
+  return scoreParts(latestMetrics,elapsedMilliseconds()/1000,template.lines?.length || 1);
 }
 
 function updateLiveScore(){
-  const {possibleMatchPoints, speedPoints, smartScore}=currentScoreParts();
+  const {possibleMatchPoints, speedPoints, bonus, smartScore}=currentScoreParts();
   const m=latestMetrics;
   $('timer-display').textContent=formatClock(elapsedMilliseconds());
   $('live-score').textContent=formatOne(smartScore);
-  $('match-score').textContent=formatOne(possibleMatchPoints)+' / ७';
-  $('time-score').textContent=formatOne(speedPoints)+' / ३';
+  $('match-score').textContent=formatOne(possibleMatchPoints)+' / '+toDevanagariNumber(accuracyPoints);
+  $('time-score').textContent=formatOne(speedPoints)+' / '+toDevanagariNumber(TRACING.timePoints);
   $('match-fill').style.width=m.quality+'%';
   const n=m.progress||0;
   if(!playing&&template.lines&&shown!==n)displayStep(n);
-  const msg=m.accepted?'शाब्बास! गुण जतन करण्यासाठी पुढील रूप दाबा.'
-   :m.excess?'खूप रेघा झाल्या. पुसून पुन्हा प्रयत्न करा.'
-   :!m.hasTrace?'पहिली रेघ काढल्यावर वेळ सुरू होईल.'
-   :!m.orderOk?'क्रम किंवा दिशा तपासा. शेवटची रेघ मागे घ्या.'
-   :n===template.lines.length?'रेघा ठिपक्यांजवळ काढून पुन्हा प्रयत्न करा.'
+  const earned=m.accepted&&!isDrawing;
+  $('technique-score').textContent=(m.accepted?'★ ':'☆ ')+toDevanagariNumber(bonus+' / '+TRACING.techniquePoints);
+  $('technique-score').classList.toggle('earned',m.accepted);
+  const warnings={
+    direction:'बाणाच्या दिशेने गिरवा. पुन्हा प्रयत्न करा किंवा लिहिणे चालू ठेवा.',
+    order:'रेघांचा क्रम चुकला आहे. पुन्हा प्रयत्न करा किंवा लिहिणे चालू ठेवा.',
+    headline:'शिरोरेषा शेवटी डावीकडून उजवीकडे काढा.'
+  };
+  const warning=!isDrawing && warnings[m.warning];
+  const msg=earned?'शाब्बास! '+toDevanagariNumber(TRACING.techniquePoints)+' जादा गुण मिळाले! ⭐'
+   :warning || (m.excess?'खूप रेघा झाल्या. पुन्हा प्रयत्न करा किंवा पुढे जा.'
+   :!m.hasTrace?'फक्त लिहितानाच वेळ मोजली जाते.'
+   :n===template.lines.length?'ठिपक्यांच्या जवळ गिरवण्याचा प्रयत्न करा.'
    :n>=template.head?'आता शेवटी शिरोरेषा काढा.'
-   :'रेघ '+toDevanagariNumber(n+1)+' पूर्ण करा.';
+   :'रेघ '+toDevanagariNumber(n+1)+' पूर्ण करा.');
   if($('feedback-message').textContent!==msg)$('feedback-message').textContent=msg;
-  $('feedback-message').classList.toggle('success',m.accepted);
-  $('next-button').classList.toggle('ready',m.accepted);
+  $('feedback-panel').classList.toggle('success',earned);
+  $('feedback-panel').classList.toggle('warning',Boolean(warning));
+  $('board-instruction').hidden=earned||Boolean(warning);
+  $('bonus-next').hidden=!earned;
+  $('next-button').classList.toggle('ready',earned);
 }
+
 function renderChildPicker() {
   const container = $('saved-children');
   const names = readChildNames();
@@ -603,13 +602,11 @@ function recordCurrentAttempt() {
     latestMetrics = measureTrace();
     metricsDirty = false;
   }
-  if (latestMetrics.accepted && !isDrawing && timerStartedAt && !timerPausedAt) {
-    timerPausedAt = performance.now();
-  }
   const letter = LETTERS[currentIndex];
   const formStats = currentFormStats();
-  const { smartScore } = currentScoreParts();
-  const earnedScore = latestMetrics.accepted ? Math.round(smartScore * 10) / 10 : 0;
+  const { smartScore: earnedScore } = currentScoreParts();
+  formStats.ratedAttempts++;
+  if(latestMetrics.accepted)formStats.stars++;
   const attemptedAt = new Date().toISOString();
   formStats.attempts += 1;
   formStats.totalScore = Math.round((formStats.totalScore + earnedScore) * 10) / 10;
@@ -632,6 +629,7 @@ function recordCurrentAttempt() {
   aggregate.lastScore = latestForm ? latestForm.lastScore : 0;
   aggregate.lastAttemptAt = latestForm ? latestForm.lastAttemptAt : null;
   saveActiveProfile();
+  drawingHistory.save(activeProfileStorageKey, currentForm().glyph, formStats.attempts, attemptedAt, earnedScore, strokes, latestMetrics.accepted);
   updateProgress();
   renderGrid();
 
@@ -652,37 +650,15 @@ function recordCurrentAttempt() {
 }
 
 function openCertificate() {
-  if (!activeProfile) return;
-  certificatePausedTimer = Boolean(timerStartedAt && !timerPausedAt);
-  if (certificatePausedTimer) timerPausedAt = performance.now();
-  const rows = $('certificate-rows');
-  rows.innerHTML = '';
-  let totalAttempts = 0;
-  let grandTotal = 0;
-  for (const lesson of ALL_LESSONS) {
-    const letter = LETTERS[lesson.letterIndex];
-    const form = formsFor(letter)[lesson.formIndex];
-    const stats = formStatsFor(lesson.letterIndex, lesson.formIndex);
-    totalAttempts += stats.attempts;
-    grandTotal += stats.totalScore;
-    const tr = document.createElement('tr');
-    const values = [
-      letter.ch,
-      form.glyph,
-      stats.attempts ? toDevanagariNumber(stats.attempts) : '०',
-      stats.attempts ? formatOne(stats.totalScore) : '०.०',
-      stats.attempts ? formatOne(stats.averageScore) : '—',
-      stats.attempts ? formatOne(stats.bestScore) : '—'
-    ];
-    values.forEach((value, index) => {
-      const td = document.createElement('td');
-      td.textContent = value;
-      if (!stats.attempts) td.classList.add('not-attempted');
-      if (index < 2) td.lang = 'mr';
-      if (index === 1) td.classList.add('form-glyph-cell');
-      tr.appendChild(td);
-    });
-    rows.appendChild(tr);
+  if (!activeProfile || isDrawing) return;
+  let totalAttempts=0, grandTotal=0, stars=0;
+  const portfolio=[];
+  for(const {letterIndex,formIndex} of ALL_LESSONS){
+    const stats=formStatsFor(letterIndex,formIndex);
+    totalAttempts+=stats.attempts;
+    grandTotal+=stats.totalScore;
+    stars+=stats.stars;
+    portfolio.push({glyph:formsFor(LETTERS[letterIndex])[formIndex].glyph,stats});
   }
   const avg = totalAttempts ? grandTotal / totalAttempts : 0;
   $('certificate-student-name').textContent = activeProfile.name;
@@ -693,8 +669,8 @@ function openCertificate() {
   const tiles = [
     [toDevanagariNumber(completedCount()) + ' / ' + toDevanagariNumber(TOTAL_LESSONS), 'गुण मिळालेली रूपे'],
     [toDevanagariNumber(totalAttempts), 'एकूण प्रयत्न'],
-    [formatOne(grandTotal), 'एकूण गुण'],
-    [formatOne(avg), 'प्रति प्रयत्न सरासरी']
+    [formatOne(avg), 'सरासरी गुण'],
+    [toDevanagariNumber(stars)+' ★', 'मिळवलेले तारे']
   ];
   for (const [value, label] of tiles) {
     const tile = document.createElement('div');
@@ -703,6 +679,7 @@ function openCertificate() {
     const span = document.createElement('span'); span.textContent = label;
     tile.append(strong, span); summary.appendChild(tile);
   }
+  drawingHistory.show(activeProfileStorageKey,portfolio);
   $('certificate-overlay').hidden = false;
   $('app-shell').inert=true;
   $('certificate-sheet').scrollTop=0;
@@ -710,14 +687,9 @@ function openCertificate() {
 }
 
 function closeCertificate() {
+  drawingHistory.close();
   $('certificate-overlay').hidden = true;
   $('app-shell').inert=!$('welcome-screen').hidden;
-  if (certificatePausedTimer && timerPausedAt) {
-    timerStartedAt += performance.now() - timerPausedAt;
-    timerPausedAt = 0;
-    updateLiveScore();
-  }
-  certificatePausedTimer = false;
 }
 
 // Pointer events cover a stylus, mouse, and finger without separate code paths.
@@ -736,8 +708,7 @@ function startDraw(event){
   event.preventDefault();
   document.activeElement?.blur?.();
   if(playing){stopPreview();displayStep(latestMetrics.progress||0)}
-  if(!timerStartedAt)timerStartedAt=performance.now();
-  resumeTimerForCorrection();
+  penDownAt=performance.now();
   penId=event.pointerId;
   try{drawCanvas.setPointerCapture(penId)}catch{}
   isDrawing=true;
@@ -758,6 +729,8 @@ function moveDraw(event){
 }
 function endDraw(event){
   if(!isDrawing||event.pointerId!==penId)return;
+  if(event.type!=='pointercancel')writingTime=elapsedMilliseconds();
+  penDownAt=null;
   if(event.type==='pointerup')moveDraw(event);
   if(event.type==='pointercancel'){strokes.pop();redrawStrokes()}
   isDrawing=false;currentStroke=null;penId=null;
@@ -773,7 +746,7 @@ function redrawStrokes(){
 }
 function undoLastStroke(){
   if(!strokes.length||isDrawing)return;
-  stopPreview();resumeTimerForCorrection();
+  stopPreview();
   strokes.pop();redrawStrokes();refresh();
 }
 
@@ -824,6 +797,8 @@ $('prev-button').addEventListener('click', selectPreviousLesson);
 $('next-button').addEventListener('click', recordCurrentAttempt);
 $('certificate-button').addEventListener('click', openCertificate);
 $('close-certificate-button').addEventListener('click', closeCertificate);
+$('bonus-next').addEventListener('click',recordCurrentAttempt);
+$('sample-filter').addEventListener('change',drawingHistory.filter);
 $('print-certificate-button').addEventListener('click', () => window.print());
 $('switch-student-button').addEventListener('click', showWelcome);
 $('create-child-button').addEventListener('click', createChildFromInput);
@@ -847,13 +822,15 @@ function refresh(){
     latestMetrics=measureTrace();metricsDirty=false;
     if (!wasAccepted && latestMetrics.accepted) playLetter();
   }
-  if(timerStartedAt&&!timerPausedAt&&latestMetrics.accepted&&!isDrawing)timerPausedAt=performance.now();
   updateLiveScore();
 }
-window.setInterval(()=>{if(metricsDirty||(timerStartedAt&&!timerPausedAt))refresh()},145);
+window.setInterval(()=>{if(metricsDirty||isDrawing)refresh()},145);
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){setLetterPicker(false);closeCertificate()}
 });
+$('accuracy-max').textContent=toDevanagariNumber(accuracyPoints);
+$('technique-max').textContent=toDevanagariNumber(TRACING.techniquePoints);
+$('speed-max').textContent=toDevanagariNumber(TRACING.timePoints);
 resizeCanvasBacking();
 renderChildPicker();
 renderGuide();

@@ -47,12 +47,12 @@ const bodies = {
 const kana='223 4 L223 148';
 const crescent=x=>[x-43,-69,'C',x-31,-14,x+33,-14,x+43,-69].join(' ');
 const accent=x=>[x-64,-62,'Q',x-17,-81,x,-4].join(' ');
-const second=x=>[x-70,-31,'Q',x-25,-47,x-6,-4].join(' ');
+const leftAccent=x=>[x-70,-31,'Q',x-25,-47,x-6,-4].join(' ');
 Object.assign(bodies,{
  आ:[...bodies.अ,kana], ई:[...bodies.इ,'88 3 Q42 -83 121 -61'],
  ऊ:[...bodies.उ,'112 90 C150 49 199 91 156 144'],
  ऐ:[...bodies.ए,accent(109)], ओ:[...bodies.अ,kana,accent(223)],
- औ:[...bodies.अ,kana,accent(223),second(223)], 'अं':[...bodies.अ,'158 -43'],
+ औ:[...bodies.अ,kana,leftAccent(223),accent(223)], 'अं':[...bodies.अ,'158 -43'],
  'अः':[...bodies.अ,'226 41','226 120'], ॲ:[...bodies.अ,crescent(152)], ऑ:[...bodies.अ,kana,crescent(215)]
 });
 
@@ -112,13 +112,15 @@ function makeLesson(base,glyph,mark){
  if(mark==='ि'||mark==='ी'){
    const short=mark==='ि',start=short?33:x+33;
    const end=short?boxes[parts[0][0]][2]-9:x+boxes[name][0]+9;
-   add(''+start+' 4 L'+start+' 148');
+   const stem=start+' 4 L'+start+' 148';
+   if(short)add(stem);
    add([start,2,'C',short?start-44:start-34,-85,short?end-47:end-(start-end<95?12:43),-90,short?end:end+10,-4].join(' '));
+   if(!short)add(stem); // दीर्घ ईकार: curve first, then down the stem.
  }
  if(mark==='े'||mark==='ै'||mark==='ो'||mark==='ौ'){
    const anchor=x+('ोौ'.includes(mark)?33:-33);
+   if(mark==='ै'||mark==='ौ')add(leftAccent(anchor));
    add(accent(anchor));
-   if(mark==='ै'||mark==='ौ')add(second(anchor));
  }
  if(mark==='ॅ'||mark==='ॉ')add(crescent(x+(mark==='ॅ'?-35:22)));
  if(mark==='ं')add('-32 -43',x,y);
