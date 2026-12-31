@@ -1,6 +1,6 @@
 # टकटक टंकलेखन · Marathi Typing Game
 
-Design by Sagar Kale  
+Design by <a href="https://sagark4.github.io/">Sagar Kale</a>  
 Keyboard layout design by Sagar Kale  
 Implementation by ChatGPT 6.3 Astra  
 © Marathi Shala Austria

@@ -54,7 +54,7 @@ document.body.insertAdjacentHTML("afterbegin", String.raw`
 पहिलं अक्षर बदललंय! योग्य अक्षराचा गोळा वर ओढून हलत्या शब्दाला लावा. लवकर उत्तर द्या. वाटेत तारा घेतल्यास आणखी <b class="reward"></b> गुण!</div>
 </div>
 <a class="policy" href="../privacy.html" target="_blank" rel="noopener">गोपनीयता धोरण</a>
-<div class="credits">Design by Sagar Kale · Implementation by ChatGPT (OpenAI, 2026)<br>© 2026 Marathi Shala Austria</div>
+<div class="credits">Design by <a href="https://sagark4.github.io/">Sagar Kale</a> · Implementation by ChatGPT (OpenAI, 2026)<br>© 2026 Marathi Shala Austria</div>
 </section>
 <section id="game-view" class="hidden">
 <header>
