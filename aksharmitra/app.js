@@ -365,6 +365,7 @@ function loadLesson(index, formIndex = 0) {
   metricsDirty = true;
   renderLesson();
   startLessonTimer();
+  replay();
   playLetter();
 }
 
@@ -417,7 +418,7 @@ function renderLesson() {
 }
 
 function clearDrawing(){
-  if(isDrawing)return;
+  if(isDrawing||playing)return;
   stopPreview();
   strokes=[];currentStroke=null;isDrawing=false;
   drawCtx.clearRect(0,0,W,H);
@@ -450,7 +451,7 @@ function updateLiveScore(){
   $('match-fill').style.width=m.quality+'%';
   const n=m.progress||0;
   if(!playing&&template.lines&&shown!==n)displayStep(n);
-  const earned=m.accepted&&!isDrawing;
+  const earned=m.accepted&&!isDrawing&&!playing;
   $('technique-score').textContent=(m.accepted?'★ ':'☆ ')+toDevanagariNumber(bonus+' / '+TRACING.techniquePoints);
   $('technique-score').classList.toggle('earned',m.accepted);
   const warnings={
@@ -458,17 +459,18 @@ function updateLiveScore(){
     order:'रेघांचा क्रम चुकला आहे. पुन्हा प्रयत्न करा किंवा लिहिणे चालू ठेवा.',
     headline:'शिरोरेषा शेवटी डावीकडून उजवीकडे काढा.'
   };
-  const warning=!isDrawing && warnings[m.warning];
-  const msg=earned?'शाब्बास! '+toDevanagariNumber(TRACING.techniquePoints)+' जादा गुण मिळाले! ⭐'
+  const warning=!playing && !isDrawing && warnings[m.warning];
+  const msg=playing?'आधी क्रम पाहा. प्रात्यक्षिक संपल्यावर गिरवा.'
+   :earned?'शाब्बास! '+toDevanagariNumber(TRACING.techniquePoints)+' जादा गुण मिळाले! ⭐'
    :warning || (m.excess?'खूप रेघा झाल्या. पुन्हा प्रयत्न करा किंवा पुढे जा.'
-   :!m.hasTrace?'फक्त लिहितानाच वेळ मोजली जाते.'
+   :!m.hasTrace?'आता गिरवा! फक्त लिहितानाच वेळ मोजली जाते.'
    :n===template.lines.length?'ठिपक्यांच्या जवळ गिरवण्याचा प्रयत्न करा.'
    :n>=template.head?'आता शेवटी शिरोरेषा काढा.'
    :'रेघ '+toDevanagariNumber(n+1)+' पूर्ण करा.');
   if($('feedback-message').textContent!==msg)$('feedback-message').textContent=msg;
   $('feedback-panel').classList.toggle('success',earned);
   $('feedback-panel').classList.toggle('warning',Boolean(warning));
-  $('board-instruction').hidden=earned||Boolean(warning);
+  $('board-instruction').hidden=playing||earned||Boolean(warning);
   $('bonus-next').hidden=!earned;
   $('next-button').classList.toggle('ready',earned);
 }
@@ -704,10 +706,9 @@ function canvasPoint(event) {
 
 let penId=null;
 function startDraw(event){
-  if(isDrawing||event.button!==0||!activeProfile||!$('certificate-overlay').hidden||!$('welcome-screen').hidden)return;
+  if(playing||isDrawing||event.button!==0||!activeProfile||!$('certificate-overlay').hidden||!$('welcome-screen').hidden)return;
   event.preventDefault();
   document.activeElement?.blur?.();
-  if(playing){stopPreview();displayStep(latestMetrics.progress||0)}
   penDownAt=performance.now();
   penId=event.pointerId;
   try{drawCanvas.setPointerCapture(penId)}catch{}
@@ -745,7 +746,7 @@ function redrawStrokes(){
   metricsDirty=true;
 }
 function undoLastStroke(){
-  if(!strokes.length||isDrawing)return;
+  if(!strokes.length||isDrawing||playing)return;
   stopPreview();
   strokes.pop();redrawStrokes();refresh();
 }
@@ -809,7 +810,8 @@ window.addEventListener('resize', () => {
   const nextRatio = Math.min(window.devicePixelRatio || 1, 2);
   if (Math.round(W * nextRatio) !== drawCanvas.width) {
     resizeCanvasBacking();
-    renderGuide();
+    if(playing)shown=-1; // Repaint on the next frame without unlocking the pad.
+    else renderGuide();
     redrawStrokes();
   }
 });

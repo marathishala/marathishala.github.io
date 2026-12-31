@@ -79,9 +79,17 @@ function displayStep(index){
  $('board-instruction').textContent=index===lines.length?'सगळ्या रेघा झाल्या':index>=template.head?'शिरोरेषा डावीकडून उजवीकडे काढा':lines[index].length===1?'ठिपका द्या':'केशरी ठिपक्यापासून बाणाच्या दिशेने गिरवा';
  shown=index;
 }
+const previewSpeed=1.65; // Playback multiplier for lesson starts and manual replays.
+function setPreviewState(active){
+ playing=active;
+ drawCanvas.setAttribute('aria-disabled',String(active));
+ drawCanvas.style.cursor=active?'wait':'';
+ for(const id of ['play','clear-button','undo-button'])$(id).disabled=active;
+ $('play').textContent=active?'क्रम पाहा…':'▶ क्रम पाहा';
+}
 function stopPreview(){
- cancelAnimationFrame(previewFrame);playing=false;
- $('play').textContent='▶ क्रम पाहा';
+ cancelAnimationFrame(previewFrame);
+ setPreviewState(false);
 }
 function renderGuide(){
  stopPreview();
@@ -90,18 +98,20 @@ function renderGuide(){
  displayStep(0);
 }
 function replay(){
- if(playing){stopPreview();displayStep(latestMetrics.progress||0);return}
- shown=-1;playing=true;$('play').textContent='■ थांबा';
+ if(playing||isDrawing)return;
+ shown=-1;
+ setPreviewState(true);
+ updateLiveScore();
  let i=0,start=performance.now();
  function frame(now){
-   const line=template.lines[i],f=(now-start)/(530+line.length*6);
+   const line=template.lines[i],f=(now-start)*previewSpeed/(530+line.length*6);
    if(shown!==i||f<.04)displayStep(i);
    const prefix=line.slice(0,Math.max(1,Math.ceil(f*line.length)));
    pathInk(guideCtx,prefix,teal,10);
    dot(guideCtx,prefix.at(-1),7,teal);
    if(f>1.28){i++;start=now}
    if(i<template.lines.length)previewFrame=requestAnimationFrame(frame);
-   else {stopPreview();displayStep(latestMetrics.progress||0)}
+   else {stopPreview();displayStep(latestMetrics.progress||0);updateLiveScore()}
  }
  previewFrame=requestAnimationFrame(frame);
 }
