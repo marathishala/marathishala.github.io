@@ -113,9 +113,14 @@ function makeLesson(base,glyph,mark){
    const short=mark==='ि',start=short?33:x+33;
    const end=short?boxes[parts[0][0]][2]-9:x+boxes[name][0]+9;
    const stem=start+' 4 L'+start+' 148';
-   if(short)add(stem);
-   add([start,2,'C',short?start-44:start-34,-85,short?end-47:end-(start-end<95?12:43),-90,short?end:end+10,-4].join(' '));
-   if(!short)add(stem); // दीर्घ ईकार: curve first, then down the stem.
+   if(short){
+     add(stem);
+     add([start,2,'C',start-44,-85,end-47,-90,end,-4].join(' '));
+   }else{
+     // दीर्घ वेलांटी: trace the same arch clockwise from left to right, then down.
+     paths.push(sampleCurve([start,2,'C',start-34,-85,end-(start-end<95?12:43),-90,end+10,-4].join(' ')).reverse());
+     add(stem);
+   }
  }
  if(mark==='े'||mark==='ै'||mark==='ो'||mark==='ौ'){
    const anchor=x+('ोौ'.includes(mark)?33:-33);
