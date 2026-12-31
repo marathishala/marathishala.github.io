@@ -106,7 +106,11 @@ const drawingHistory = (() => {
       }
       if(samples.length){
         const grid=element('div','');
-        for(const entry of limit?samples.slice(-limit):samples)grid.append(thumbnail(entry));
+        // Number the positive samples before filtering so the latest keeps its number.
+        const first=limit?Math.max(0,samples.length-limit):0;
+        for(let i=first;i<samples.length;i++){
+          grid.append(thumbnail({...samples[i],number:Math.max(0,missing)+i+1}));
+        }
         section.append(grid);
       }
       fragment.append(section);
@@ -115,9 +119,9 @@ const drawingHistory = (() => {
     target.replaceChildren();
     target.append(fragment);
     const selection=limit===1?'शेवटचा नमुना':limit===3?'शेवटचे ३ नमुने':'सर्व नमुने';
-    $('drawing-status').textContent=!count?'अजून सराव केलेला नाही.':unavailable?
+    $('drawing-status').textContent=!count?'अजून कोणत्याही प्रयत्नाला गुण मिळालेले नाहीत.':unavailable?
       'नमुने उघडता आले नाहीत. जतन केलेले गुण खाली दिले आहेत.':
-      'प्रत्येक रूपाचे हस्ताक्षर • '+selection+' · आकडेवारी सर्व प्रयत्नांची आहे.';
+      'प्रत्येक रूपाचे हस्ताक्षर • '+selection+' · फक्त गुण मिळालेले प्रयत्न मोजले आहेत.';
     $('legacy-note').hidden=!portfolio.some(({stats})=>stats.ratedAttempts<stats.attempts);
   }
 
@@ -136,6 +140,7 @@ const drawingHistory = (() => {
       const records=await transact('readonly',store=>store.index('student').getAll(student));
       if(token!==generation)return;
       for(const entry of records){
+        if(!(entry.score>0))continue;
         if(!groups.has(entry.glyph))groups.set(entry.glyph,[]);
         groups.get(entry.glyph).push(entry);
       }

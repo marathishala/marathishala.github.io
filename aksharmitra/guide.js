@@ -79,7 +79,11 @@ function displayStep(index){
  $('board-instruction').textContent=index===lines.length?'सगळ्या रेघा झाल्या':index>=template.head?'शिरोरेषा डावीकडून उजवीकडे काढा':lines[index].length===1?'ठिपका द्या':'केशरी ठिपक्यापासून बाणाच्या दिशेने गिरवा';
  shown=index;
 }
-const previewSpeed=1.65; // Playback multiplier for lesson starts and manual replays.
+const autoplaySpeed=2.25; // Lesson starts always use this speed, independent of the slider.
+const replaySpeed=document.getElementById('replay-speed');
+replaySpeed.addEventListener('input',()=>{
+ $('speed-label').textContent=toDevanagariNumber(Number(replaySpeed.value))+'×';
+});
 function setPreviewState(active){
  playing=active;
  drawCanvas.setAttribute('aria-disabled',String(active));
@@ -97,22 +101,26 @@ function renderGuide(){
  template=makeLesson(LETTERS[currentIndex].ch,form.glyph,form.mark);
  displayStep(0);
 }
-function replay(){
+function replay(automatic=false){
  if(playing||isDrawing)return;
  shown=-1;
  setPreviewState(true);
  updateLiveScore();
- let i=0,start=performance.now();
+ let i=0,last=performance.now(),elapsed=0;
  function frame(now){
-   const line=template.lines[i],f=(now-start)*previewSpeed/(530+line.length*6);
+   // Accumulate time at the current rate so dragging the slider never rewinds a stroke.
+   const rate=automatic?autoplaySpeed:Number(replaySpeed.value);
+   elapsed+=Math.max(0,now-last)*rate;
+   last=now;
+   const line=template.lines[i],f=elapsed/(530+line.length*6);
    if(shown!==i||f<.04)displayStep(i);
    const prefix=line.slice(0,Math.max(1,Math.ceil(f*line.length)));
    pathInk(guideCtx,prefix,teal,10);
    dot(guideCtx,prefix.at(-1),7,teal);
-   if(f>1.28){i++;start=now}
+   if(f>1.28){i++;elapsed=0}
    if(i<template.lines.length)previewFrame=requestAnimationFrame(frame);
    else {stopPreview();displayStep(latestMetrics.progress||0);updateLiveScore()}
  }
  previewFrame=requestAnimationFrame(frame);
 }
-document.getElementById('play')?.addEventListener('click',replay);
+document.getElementById('play')?.addEventListener('click',()=>replay());

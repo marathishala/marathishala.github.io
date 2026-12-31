@@ -223,7 +223,8 @@ function loadOrCreateProfile(name) {
         bestScore: Math.max(0, Number(source.bestScore) || 0),
         lastScore: Math.max(0, Number(source.lastScore) || 0),
         lastAttemptAt: source.lastAttemptAt || null,
-        positiveAttempts: Math.max(0, Number(source.positiveAttempts) || 0)
+        // Profiles from before positive counts only have the original denominator.
+        positiveAttempts: formTotal>0 ? Math.min(formAttempts,Number(source.positiveAttempts)||formAttempts) : 0
       };
     }
     // Each अक्षररूप is the source of truth. Rebuild the base-character totals
@@ -365,7 +366,7 @@ function loadLesson(index, formIndex = 0) {
   metricsDirty = true;
   renderLesson();
   startLessonTimer();
-  replay();
+  replay(true);
   playLetter();
 }
 
@@ -605,6 +606,11 @@ function recordCurrentAttempt() {
     metricsDirty = false;
   }
   const letter = LETTERS[currentIndex];
+  if (latestMetrics.hasTrace) saveSubmission(letter);
+  advanceLesson(letter);
+}
+
+function saveSubmission(letter) {
   const formStats = currentFormStats();
   const { smartScore: earnedScore } = currentScoreParts();
   formStats.ratedAttempts++;
@@ -634,7 +640,9 @@ function recordCurrentAttempt() {
   drawingHistory.save(activeProfileStorageKey, currentForm().glyph, formStats.attempts, attemptedAt, earnedScore, strokes, latestMetrics.accepted);
   updateProgress();
   renderGrid();
+}
 
+function advanceLesson(letter) {
   if (manualSequenceActive && currentIndex === manualSequenceBaseIndex) {
     const nextFormIndex = currentFormIndex + 1;
     if (nextFormIndex < formsFor(letter).length) {
@@ -656,7 +664,11 @@ function openCertificate() {
   let totalAttempts=0, grandTotal=0, stars=0;
   const portfolio=[];
   for(const {letterIndex,formIndex} of ALL_LESSONS){
-    const stats=formStatsFor(letterIndex,formIndex);
+    // A report-only view keeps historical submissions and practice data intact.
+    const saved=formStatsFor(letterIndex,formIndex);
+    const attempts=saved.positiveAttempts;
+    if(!attempts)continue;
+    const stats={...saved,attempts,averageScore:saved.totalScore/attempts};
     totalAttempts+=stats.attempts;
     grandTotal+=stats.totalScore;
     stars+=stats.stars;
