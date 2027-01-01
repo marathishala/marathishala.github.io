@@ -46,6 +46,12 @@ async function writingPDF(item) {
   y+=52;
   ctx.font='600 32px "Noto Sans Devanagari", sans-serif';
   for (const paragraph of item.text.split(/\r?\n/)) {
+    if (item.manualLines) {
+      space(52);
+      label(paragraph,80,y,32);
+      y+=52;
+      continue;
+    }
     let line='';
     function output() {
       space(52);

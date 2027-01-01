@@ -3,7 +3,8 @@ const byId = id => document.getElementById(id);
 const student = byId('student'), source = byId('source'), assignment = byId('assignment');
 const num = n => n.toLocaleString('mr-IN');
 const normalize = name => name.normalize('NFC').trim().replace(/\s+/g,' ').toLocaleLowerCase('mr-IN');
-const profiles = byId('profiles');
+const profiles = byId('profiles'), manualLines = byId('manual-lines');
+let customLines=false;
 const gamesKey = 'msa.games.profiles.v1';
 const childrenKey = 'akshar-mitra:children:v3';
 const modelFont = '600 120px "Noto Sans Devanagari", sans-serif';
@@ -37,6 +38,8 @@ function status(text, warning=false) {
 }
 async function save(invalidate=true) {
   if (!draft) return;
+  clearTimeout(scrollSave);
+  rememberPosition();
   const current = ++version;
   const preview=byId('preview');
   if (invalidate && !preview.hidden) {
@@ -80,8 +83,13 @@ function refreshNames() {
   byId('picker').hidden=!values.size;
 }
 function resetText() {
-  custom=source.value=assignment.value='';
-  source.readOnly=false;
+  const preset=homework.findIndex(item=>item.preselected);
+  custom='';
+  customLines=false;
+  manualLines.checked=Boolean(homework[preset]?.manualLines);
+  assignment.value=preset<0?'':String(preset);
+  source.readOnly=preset>=0;
+  source.value=preset<0?'':homework[preset].text;
 }
 profiles.onchange = () => {
   student.value=profiles.value;
@@ -107,7 +115,7 @@ async function savedWork() {
     const row = document.createElement('div'), open = document.createElement('button'), remove = document.createElement('button');
     open.type = remove.type = 'button';
     row.className = 'actions';
-    open.textContent = 'पुढे सुरू ठेवा · '+(item.label || item.text.slice(0,30))+' · '+num(item.index+1)+'/'+num(item.sentences.length);
+    open.textContent = 'पुढे सुरू ठेवा · '+(item.label || item.text.slice(0,30))+' · '+lineProgress(item);
     open.onclick = () => start(item);
     remove.textContent = 'हटवा';
     remove.onclick = async () => {
@@ -124,7 +132,18 @@ async function savedWork() {
   return items;
 }
 
-function splitText(text,width) {
+function splitText(text,width,manual=false) {
+  if (manual) {
+    // Preserve punctuation and long lines. Empty rows separate practice sections.
+    const sections=[];
+    let rows=[];
+    for (const line of text.split(/\r\n?|\n/)) {
+      if (line.trim()) rows.push({line,strokes:[]});
+      else if (rows.length) {sections.push(rows);rows=[];}
+    }
+    if (rows.length) sections.push(rows);
+    return sections;
+  }
   measure.font = modelFont;
   const sentences = [];
   for (const part of text.match(/[^।॥.!?…\n]+[।॥.!?…]*[”’"]*/gu) || []) {
@@ -149,16 +168,72 @@ function splitText(text,width) {
   return sentences;
 }
 
-function progress() {
-  const rows = draft.sentences[draft.index], count = rows.filter(r=>r.strokes.length).length;
-  byId('progress').textContent = draft.name+' · वाक्य '+num(draft.index+1)+' / '+num(draft.sentences.length)+' · ओळी '+num(count)+' / '+num(rows.length);
-  byId('prev').disabled = !draft.index;
-  byId('next').disabled = count!==rows.length;
-  byId('next').textContent = draft.index===draft.sentences.length-1 ? 'पूर्ण करा · PDF ↓' : 'पुढील वाक्य →';
+function lineProgress(item) {
+  const rows=item.sentences.flat();
+  return 'ओळी '+num(rows.filter(r=>r.strokes.length).length)+' / '+num(rows.length);
 }
-function addLine(row,i) {
+function progress() {
+  byId('progress').textContent=draft.name+' · '+lineProgress(draft);
+}
+
+// Keep native scrolling on the margin and model rows. The separate thumb
+// stays visible even on tablets that hide the system scrollbar.
+const paper=byId('paper'), rail=byId('rail'), thumb=byId('thumb');
+let scrollSave, drag=null;
+function scrollRange() {return Math.max(0,paper.scrollHeight-paper.clientHeight);}
+function updateBar(){
+  const range=scrollRange(), height=rail.clientHeight;
+  const size=Math.min(height,Math.max(48,height*paper.clientHeight/(paper.scrollHeight||1)));
+  const fraction=range?Math.min(1,Math.max(0,paper.scrollTop/range)):0;
+  thumb.style.height=size+'px';
+  thumb.style.transform='translateY('+((height-size)*fraction)+'px)';
+  rail.setAttribute('aria-valuenow',Math.round(100*fraction));
+  rail.setAttribute('aria-disabled',String(!range));
+}
+function rememberPosition(){
+  // Store the visible row and relative offset, independent of the screen width.
+  const rows=byId('sheets').children;
+  if(!rows.length || !paper.clientHeight)return;
+  const top=paper.getBoundingClientRect().top;
+  let i=0;
+  while(i+1<rows.length && rows[i+1].getBoundingClientRect().top<=top)i++;
+  const rect=rows[i].getBoundingClientRect();
+  draft.position={row:i,offset:(top-rect.top)/(rect.height||1)};
+}
+paper.addEventListener('scroll',()=>{
+  updateBar();
+  if(!draft)return;
+  clearTimeout(scrollSave);
+  scrollSave=setTimeout(()=>save(false),400);
+},{passive:true});
+if(window.ResizeObserver){
+  const observer=new ResizeObserver(updateBar);
+  observer.observe(paper);
+  observer.observe(byId('sheets'));
+}else window.addEventListener('resize',updateBar);
+function moveThumb(e){
+  if(drag?.id!==e.pointerId)return;
+  const travel=rail.clientHeight-thumb.offsetHeight;
+  if(travel>0)paper.scrollTop=scrollRange()*(e.clientY-rail.getBoundingClientRect().top-drag.offset)/travel;
+}
+rail.onpointerdown=e=>{
+  if(drag||e.button!==0||activePen!==null||!scrollRange())return;
+  rail.setPointerCapture(e.pointerId);
+  drag={id:e.pointerId,offset:e.target===thumb?e.clientY-thumb.getBoundingClientRect().top:thumb.offsetHeight/2};
+  moveThumb(e);
+};
+rail.onpointermove=moveThumb;
+rail.onpointerup=rail.onpointercancel=rail.onlostpointercapture=e=>{
+  if(drag?.id===e.pointerId)drag=null;
+};
+rail.onkeydown=e=>{
+  const delta={ArrowDown:60,ArrowUp:-60,PageDown:paper.clientHeight*.85,PageUp:-paper.clientHeight*.85,
+    Home:-scrollRange(),End:scrollRange()}[e.key];
+  if(typeof delta==='number'){e.preventDefault();paper.scrollTop=Math.max(0,Math.min(scrollRange(),paper.scrollTop+delta));}
+};
+function addLine(row,i,sectionStart) {
   const sheet = document.createElement('div');
-  sheet.className = 'sheet';
+  sheet.className = sectionStart?'sheet section-start':'sheet';
   sheet.innerHTML = '<canvas class="model"></canvas><canvas class="ink grid"></canvas>'+
     '<div class="tools"><span></span><button>↶ मागे</button><button>ओळ पुसा</button></div>';
   const [model,ink] = sheet.querySelectorAll('canvas');
@@ -172,6 +247,11 @@ function addLine(row,i) {
   const ctx = model.getContext('2d'), pen = ink.getContext('2d');
   ctx.font = modelFont;
   ctx.fillStyle = navy;
+  if (draft.manualLines) {
+    // Scale uniformly instead of squeezing long Marathi words horizontally.
+    const width=ctx.measureText(row.line).width;
+    if (width>draft.width-80) ctx.font=modelFont.replace('120px',(120*(draft.width-80)/width)+'px');
+  }
   const m = ctx.measureText(row.line);
   const baseline = (h + m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
   ctx.fillText(row.line,38,baseline,draft.width-76);
@@ -180,12 +260,12 @@ function addLine(row,i) {
     for (const stroke of row.strokes) pathInk(pen,stroke,teal,6);
     undo.disabled = clear.disabled = !row.strokes.length;
     sheet.querySelector('span').textContent = (row.strokes.length?'✓ ':'')+'ओळ '+num(i+1);
-    progress();
   }
   function change(clearAll) {
     if (activePen!==null) return;
     if (clearAll) row.strokes=[]; else row.strokes.pop();
     paint();
+    progress();
     save();
   }
   undo.onclick = () => change(false);
@@ -216,6 +296,7 @@ function addLine(row,i) {
     if (e.type==='pointerup') ink.onpointermove(e);
     activePen=null;
     paint();
+    progress();
     save();
   };
   byId('sheets').append(sheet);
@@ -223,7 +304,21 @@ function addLine(row,i) {
 }
 function render() {
   byId('sheets').replaceChildren();
-  draft.sentences[draft.index].forEach(addLine);
+  document.body.classList.add('writing');
+  let i=0, legacyRow=0;
+  for(const [section,rows] of draft.sentences.entries()){
+    if(section===draft.index)legacyRow=i;
+    rows.forEach((row,j)=>addLine(row,i++,draft.manualLines&&section>0&&j===0));
+  }
+  progress();
+  paper.scrollTop=0;
+  const position=draft.position||{row:legacyRow,offset:0};
+  const sheet=byId('sheets').children[position.row];
+  if(sheet && (position.row||position.offset)){
+    const rect=sheet.getBoundingClientRect();
+    paper.scrollTop=rect.top-paper.getBoundingClientRect().top+rect.height*position.offset;
+  }
+  updateBar();
   window.scrollTo(0,0);
   save();
 }
@@ -235,10 +330,12 @@ function start(item) {
   render();
 }
 for (const [i,item] of homework.entries()) assignment.add(new Option(item.label,String(i)));
+resetText();
 assignment.onchange = () => {
-  if (!source.readOnly) custom=source.value;
+  if (!source.readOnly) {custom=source.value;customLines=manualLines.checked;}
   source.readOnly = assignment.value!=='';
   source.value = source.readOnly ? homework[assignment.value].text : custom;
+  manualLines.checked=source.readOnly ? Boolean(homework[assignment.value].manualLines) : customLines;
 };
 student.oninput = () => {
   if (profiles.value) resetText();
@@ -249,7 +346,7 @@ const ready = openDatabase().then(connection=>{db=connection;}).catch(()=>{});
 ready.then(()=>{refreshNames();savedWork();});
 byId('setup').onsubmit = async e => {
   e.preventDefault();
-  const name=student.value.trim(), text=source.value.trim();
+  const name=student.value.trim(), text=source.value.trim(), manual=manualLines.checked;
   if (!name) return student.focus();
   if (!/[\p{L}\p{N}]/u.test(text)) return alert('सरावासाठी मजकूर लिहा.');
   await ready;
@@ -257,28 +354,23 @@ byId('setup').onsubmit = async e => {
   const label=homework[assignment.value]?.label || '';
   const items=await savedWork();
   if (!items) return;
-  const existing=[...items.values()].find(r=>r.text===text && r.label===label);
+  const existing=[...items.values()].find(r=>r.text===text && r.label===label && Boolean(r.manualLines)===manual);
   if (existing) return start(existing);
   const width=innerWidth<670 ? 960 : 1600;
-  start({id:crypto.randomUUID?.() || Date.now().toString(36),student:normalize(name),name,text,label,width,index:0,sentences:splitText(text,width)});
+  start({id:crypto.randomUUID?.() || Date.now().toString(36),student:normalize(name),name,text,label,width,index:0,manualLines:manual,sentences:splitText(text,width,manual)});
 };
 byId('home').onclick = async () => {
   if (activePen!==null) return;
   await save();
   draft=null;
   resetText();
+  document.body.classList.remove('writing');
   byId('work').hidden=true;
+  byId('sheets').replaceChildren();
   byId('setup').hidden=false;
   refreshNames();
   savedWork();
   window.scrollTo(0,0);
-};
-byId('prev').onclick = () => { if (activePen===null && draft.index>0) {draft.index--;render();} };
-byId('next').onclick = () => {
-  if (activePen!==null) return;
-  if (draft.index===draft.sentences.length-1) return byId('pdf').click();
-  draft.index++;
-  render();
 };
 byId('pdf').onclick = async () => {
   if (activePen!==null) return;
@@ -293,6 +385,6 @@ byId('pdf').onclick = async () => {
   catch { alert('PDF तयार झाला नाही. कृपया पुन्हा प्रयत्न करा.'); }
   finally { byId('pdf').disabled=false; }
 };
-setInterval(()=>{if (activePen!==null) save();},1500);
+setInterval(()=>{if (activePen!==null) save();},1000);
 window.addEventListener('pagehide',()=>save(false));
 document.addEventListener('visibilitychange',()=>{if (document.hidden) save(false);});

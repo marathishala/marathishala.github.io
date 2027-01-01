@@ -81,7 +81,7 @@ function displayStep(index){
 }
 const autoplaySpeed=2.25; // Lesson starts always use this speed, independent of the slider.
 const replaySpeed=document.getElementById('replay-speed');
-replaySpeed.addEventListener('input',()=>{
+replaySpeed?.addEventListener('input',()=>{
  $('speed-label').textContent=toDevanagariNumber(Number(replaySpeed.value))+'×';
 });
 function setPreviewState(active){

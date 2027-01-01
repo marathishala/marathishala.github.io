@@ -11,14 +11,47 @@
     .actions {justify-content:center;margin-top:16px}
     #setup {max-width:610px;margin:2vh auto}
     textarea {width:100%;font:inherit;font-size:1.2rem;padding:12px;border:1px solid #a47754;border-radius:12px;resize:vertical}
+    #line-mode {display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:8px}
+    #manual-lines {width:20px;height:20px;accent-color:#9b370c}
+    #line-help {text-align:left;font-size:.95rem;margin:4px 0;color:#66493b}
     .brand {width:94px;border-radius:15px}
-    #work {padding:clamp(6px,1vw,18px)}
+    body.writing {padding:8px;overflow:hidden}
+    body.writing main {height:calc(100vh - 16px);height:calc(100dvh - 16px);display:flex;flex-direction:column}
+    body.writing main>nav {display:none}
+    #work:not([hidden]) {display:flex;flex-direction:column;flex:1;min-height:0;padding:clamp(6px,1vw,16px)}
+    #work nav {margin:0}
+    #progress {flex:1;min-width:0;overflow-wrap:anywhere}
+    #work .save-row {display:flex;align-items:center;justify-content:center;gap:12px;margin:4px 0}
+    #preview {min-height:0}
+    #notebook {display:grid;grid-template-columns:minmax(0,1fr) 40px;flex:1;min-height:0;border-top:1px solid var(--line);padding-top:6px}
+    #paper {min-width:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;scroll-padding:10px}
+    #paper::-webkit-scrollbar {display:none}
+    .page {display:grid;grid-template-columns:minmax(0,1fr) clamp(48px,6vw,78px);gap:10px;min-height:100%}
+    #swipe {touch-action:pan-y;user-select:none;-webkit-user-select:none;background:var(--peach);border-radius:16px;text-align:center;color:#803007}
+    #swipe div {position:sticky;top:50%;transform:translateY(-50%);font-size:13px;font-weight:700;pointer-events:none}
+    #swipe b {display:block;font:700 26px/1.5 sans-serif}
+    #rail {position:relative;touch-action:none;cursor:pointer;user-select:none}
+    #rail::before,#thumb {position:absolute;inset:0 10px;border-radius:20px;background:#f4d0b1;content:""}
+    #thumb {background:var(--rust);cursor:grab;display:grid;place-items:center;bottom:auto}
+    #thumb::after {content:"";width:10px;height:7px;border-block:2px solid white}
+    #rail:active #thumb {cursor:grabbing;background:var(--green-dark)}
+    #rail[aria-disabled="true"] {opacity:.25;cursor:default}
+    #rail:focus-visible,#paper:focus-visible {outline:3px solid #00665e;outline-offset:-3px}
+    @media(max-width:600px){
+      #work nav button {font-size:13px;min-height:40px;padding:4px 8px}
+      #progress {flex-basis:100%;order:3}
+      #work nav {gap:3px}
+      #notebook {grid-template-columns:minmax(0,1fr) 30px}
+      #rail::before,#thumb {inset-inline:6px}
+      .page {grid-template-columns:minmax(0,1fr) 42px;gap:5px}
+      #swipe div {font-size:11px}
+    }
     #work .primary {width:auto}
     #status {color:#005b55;font-size:.95rem;min-height:1.6em}
     #status.warn {color:#a1350c}
     #saved {margin:14px 0}
     #saved button {max-width:100%;overflow-wrap:anywhere}
-    .sheet {margin:14px 0 24px;break-inside:avoid;scroll-snap-align:start}
+    .sheet {margin:14px 0 24px;break-inside:avoid;scroll-margin-top:8px}
     .grid {border:1px solid #e6bd96;border-radius:12px;overflow:hidden;
       background-image:linear-gradient(#d8975f40 1px,transparent 1px),linear-gradient(90deg,#d8975f40 1px,transparent 1px);
       background-size:var(--step) var(--step)}
@@ -29,7 +62,8 @@
     .tools span {margin-right:auto;color:#005b55}
     .tools button {min-height:38px;padding:5px 12px;font-size:.95rem}
     button:disabled {opacity:.55}
-    #sheets {container-type:inline-size}
+    #sheets {container-type:inline-size;min-width:0;width:100%}
+    .sheet.section-start {border-top:2px dashed var(--line);padding-top:18px}
     #preview[hidden] {display:none}
     @media(max-height:500px){#sheets {max-width:185svh;margin:auto}}
   </style>
@@ -40,7 +74,7 @@
   <form id="setup" class="panel" autocomplete="off">
     <img class="brand" src="../msalogo-400.jpg" alt="मराठी शाळा ऑस्ट्रिया">
     <h1>लिखाणाचा सराव</h1>
-    <p>वरची ओळ वाचा आणि खालील चौकटीत लिहा.</p>
+    <p>वरची ओळ वाचा आणि खालील चौकटीत लिहा. पुढच्या ओळींसाठी उजवीकडील पट्टीवर बोट वर सरकवा.</p>
     <div id="picker" hidden>
       <label for="profiles">जतन केलेली नावे</label>
       <select id="profiles"></select>
@@ -52,17 +86,28 @@
     <select id="assignment"><option value="">स्वतःचा मजकूर</option></select>
     <label for="source">सरावाचा मजकूर</label>
     <textarea id="source" rows="5" required spellcheck="false" placeholder="इथे मराठी मजकूर पेस्ट करा."></textarea>
+    <label id="line-mode"><input type="checkbox" id="manual-lines" aria-describedby="line-help">मजकुरातील ओळी जशाच्या तशा ठेवा</label>
+    <p id="line-help">नवीन ओळीसाठी Enter दाबा. नवीन भागासाठी एक ओळ रिकामी सोडा.</p>
     <p>मजकूर आणि हस्ताक्षर या ब्राउझरमध्ये नावानुसार जतन होईल.</p>
     <button class="primary">सराव सुरू करा</button>
   </form>
   <section id="work" class="panel" hidden>
     <nav><button id="home">← माझा सराव</button><strong id="progress"></strong><button id="pdf">प्रमाणपत्र ↓ PDF</button></nav>
-    <a id="preview" target="_blank" rel="noopener" hidden>PDF उघडा ↗</a>
-    <div id="status" role="status"></div>
-    <div id="sheets"></div>
-    <div class="actions">
-      <button id="prev">← मागील वाक्य</button>
-      <button id="next" class="primary">पुढील वाक्य →</button>
+    <div class="save-row">
+      <div id="status" role="status"></div>
+      <a id="preview" target="_blank" rel="noopener" hidden>PDF उघडा ↗</a>
+    </div>
+    <div id="notebook">
+      <div id="paper" tabindex="0" role="region" aria-label="लिखाणाच्या सर्व ओळी">
+        <div class="page">
+          <div id="sheets"></div>
+          <div id="swipe" aria-hidden="true"><div><b>↑</b>बोट<br>सरकवा<b>↓</b></div></div>
+        </div>
+      </div>
+      <div id="rail" role="scrollbar" tabindex="0" aria-label="ओळी वर खाली सरकवा"
+           aria-controls="paper" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div id="thumb"></div>
+      </div>
     </div>
   </section>
 </main>
